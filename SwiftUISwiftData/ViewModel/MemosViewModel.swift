@@ -42,7 +42,6 @@ final class MemosViewModel {
     }
 
     private(set) var isFiltering = false
-    var selectedMemo: Memo?
     var selection: Set<UUID> = []
 
     /// 最後の取得に失敗した場合のメッセージ。
@@ -198,7 +197,6 @@ final class MemosViewModel {
             // 取得失敗時は直前の一覧データを保持しつつ、
             // フィルター状態を解除して通常画面に戻す。
             clearFilterForFetchFailure()
-            selectedMemo = nil
             fetchErrorMessage = error.localizedDescription
         }
     }
@@ -240,11 +238,18 @@ final class MemosViewModel {
         memos.filter { selection.contains($0.id) }
     }
 
+    /// 編集モードで選択中のメモに保護されたメモが含まれるか。
+    var containsProtectedSelectedMemo: Bool {
+        selectedMemos().contains { $0.protected }
+    }
+
+    /// 親が保持する選択に一覧変更を反映する。
     func handleMemosChanged(
         oldMemos: [Memo],
         newMemos: [Memo],
-        editMode: EditMode
-    ) {
+        editMode: EditMode,
+        currentSelectedMemo: Memo?
+    ) -> Memo? {
         switch editMode {
             case .active:
                 if newMemos.isEmpty {
@@ -258,18 +263,24 @@ final class MemosViewModel {
                         memoDuplicateSource.order + 1 == newMemo.order
                     {
                         self.memoDuplicateSource = nil
-                        return
+                        return currentSelectedMemo
                     }
                     selection.removeAll()
-                    selectedMemo = newMemo
+                    return newMemo
                 }
                 else if newMemos.isEmpty {
-                    selectedMemo = nil
                     clearFilter()
+                    return nil
+                }
+                else if let currentSelectedMemo,
+                    !newMemos.contains(where: { $0.id == currentSelectedMemo.id })
+                {
+                    return nil
                 }
             default:
                 break
         }
+        return currentSelectedMemo
     }
 
     // MARK: - Repository Operations
@@ -338,7 +349,6 @@ final class MemosViewModel {
                 memosToDelete.contains(selected)
             {
                 nextSelectedMemo = nil
-                selectedMemo = nil
             }
 
             deselectAll()

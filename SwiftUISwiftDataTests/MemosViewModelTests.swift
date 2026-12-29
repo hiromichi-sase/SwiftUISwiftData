@@ -88,7 +88,7 @@ struct MemosViewModelTests {
     // MARK: - Fetch Failure
 
     @Test
-    func initialFetchFailure_resetsFilterAndSelection_andCanRetrySuccessfully() throws {
+    func initialFetchFailure_resetsFilter_andCanRetrySuccessfully() throws {
         struct FetchError: LocalizedError {
             var errorDescription: String? { "Simulated fetch failure" }
         }
@@ -127,7 +127,6 @@ struct MemosViewModelTests {
         #expect(!viewModel.isFiltering)
         #expect(viewModel.filterQuery == "")
         #expect(viewModel.filterTags.isEmpty)
-        #expect(viewModel.selectedMemo == nil)
 
         shouldFail = false
         viewModel.retryFetchMemos()
@@ -138,7 +137,7 @@ struct MemosViewModelTests {
     }
 
     @Test
-    func refreshFailure_resetsFilterAndSelection_andRetryLoadsLatest() throws {
+    func refreshFailure_resetsFilter_andRetryLoadsLatest() throws {
         struct FetchError: LocalizedError {
             var errorDescription: String? { "Simulated fetch failure" }
         }
@@ -172,7 +171,6 @@ struct MemosViewModelTests {
         )
 
         viewModel.filterQuery = "First"
-        viewModel.selectedMemo = firstMemo
 
         #expect(viewModel.isFiltering)
 
@@ -184,7 +182,6 @@ struct MemosViewModelTests {
         #expect(!viewModel.isFiltering)
         #expect(viewModel.filterQuery == "")
         #expect(viewModel.filterTags.isEmpty)
-        #expect(viewModel.selectedMemo == nil)
 
         shouldFail = false
         viewModel.retryFetchMemos()
@@ -409,11 +406,14 @@ struct MemosViewModelTests {
 
         dependency.testTarget.selection = [UUID()]
 
-        dependency.testTarget.handleMemosChanged(
+        let selected = dependency.testTarget.handleMemosChanged(
             oldMemos: [Memo(title: "A", content: "A")],
             newMemos: [],
-            editMode: .active
+            editMode: .active,
+            currentSelectedMemo: nil
         )
+
+        #expect(selected == nil)
 
         #expect(dependency.testTarget.selection.isEmpty)
     }
@@ -426,13 +426,14 @@ struct MemosViewModelTests {
         let oldMemo = Memo(title: "Old", content: "Old", order: 1)
         let newMemo = Memo(title: "New", content: "New", order: 2)
 
-        dependency.testTarget.handleMemosChanged(
+        let selected = dependency.testTarget.handleMemosChanged(
             oldMemos: [oldMemo],
             newMemos: [oldMemo, newMemo],
-            editMode: .inactive
+            editMode: .inactive,
+            currentSelectedMemo: oldMemo
         )
 
-        #expect(dependency.testTarget.selectedMemo?.id == newMemo.id)
+        #expect(selected?.id == newMemo.id)
         #expect(dependency.testTarget.selection.isEmpty)
     }
 
@@ -447,18 +448,57 @@ struct MemosViewModelTests {
         )
 
         let testTarget = dependency.testTarget
-        testTarget.selectedMemo = Memo(title: "X", content: "X")
+        let selectedMemo = Memo(title: "X", content: "X")
         _ = testTarget.filteredMemos(by: "A", and: [])
 
-        testTarget.handleMemosChanged(
+        let selected = testTarget.handleMemosChanged(
             oldMemos: [Memo(title: "A", content: "A")],
             newMemos: [],
-            editMode: .inactive
+            editMode: .inactive,
+            currentSelectedMemo: selectedMemo
         )
 
-        #expect(testTarget.selectedMemo == nil)
+        #expect(selected == nil)
         #expect(testTarget.filterQuery == "")
         #expect(!testTarget.isFiltering)
+    }
+
+    @Test
+    func handleMemosChanged_removedSelectedMemo_clearsSelection() throws {
+        let dependency = try Dependency()
+        defer { dependency.removeUserDefaults() }
+
+        let removed = Memo(title: "Removed", content: "A")
+        let remaining = Memo(title: "Remaining", content: "B")
+        let selected = dependency.testTarget.handleMemosChanged(
+            oldMemos: [removed, remaining],
+            newMemos: [remaining],
+            editMode: .inactive,
+            currentSelectedMemo: removed
+        )
+
+        #expect(selected == nil)
+    }
+
+    @Test
+    func handleMemosChanged_duplicate_keepsCurrentSelection() throws {
+        let dependency = try Dependency()
+        defer { dependency.removeUserDefaults() }
+
+        let original = Memo(title: "Original", content: "A")
+        try seed(context: dependency.memoRepository.modelContext, memos: [original])
+        let oldMemos = dependency.testTarget.memos
+        try dependency.testTarget.duplicate(original)
+
+        let selected = dependency.testTarget.handleMemosChanged(
+            oldMemos: oldMemos,
+            newMemos: dependency.testTarget.memos,
+            editMode: .inactive,
+            currentSelectedMemo: original
+        )
+
+        #expect(dependency.testTarget.memos.count == 2)
+        #expect(selected?.id == original.id)
     }
 
     // MARK: - Repository Operations
@@ -735,7 +775,6 @@ struct MemosViewModelTests {
             memoRepository: repository,
             userDefaultsRepository: support.userDefaultsRepository
         )
-        viewModel.selectedMemo = memoA
         viewModel.selection = [memoA.id]
 
         let failed = viewModel.onDuplicateMemo(memoA)
@@ -747,7 +786,6 @@ struct MemosViewModelTests {
             Issue.record("複製失敗時にエラーが返されませんでした")
         }
 
-        #expect(viewModel.selectedMemo?.id == memoA.id)
         #expect(viewModel.selection == [memoA.id])
         #expect(viewModel.memos.map(\.id) == [memoA.id, memoB.id])
         #expect(viewModel.memos.map(\.order) == [1, 2])
@@ -979,7 +1017,6 @@ struct MemosViewModelTests {
             userDefaultsRepository: support.userDefaultsRepository
         )
         viewModel.filterTags = [tag]
-        viewModel.selectedMemo = taggedMemo
 
         #expect(viewModel.isFiltering)
         #expect(viewModel.memos.map(\.id) == [taggedMemo.id, untaggedMemo.id])
@@ -1014,7 +1051,6 @@ struct MemosViewModelTests {
         #expect(!context.hasChanges)
 
         #expect(viewModel.memos.map(\.id) == [taggedMemo.id, untaggedMemo.id])
-        #expect(viewModel.selectedMemo?.id == taggedMemo.id)
         #expect(viewModel.isFiltering)
         #expect(viewModel.filterTags.map(\.id) == [tag.id])
         #expect(viewModel.filteredMemos.map(\.id) == [taggedMemo.id])

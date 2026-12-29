@@ -95,6 +95,11 @@ struct MemosView: View {
                         newMemos: newMemos
                     )
                 }
+                .onChange(of: viewModel.fetchErrorMessage, initial: true) { _, message in
+                    if message != nil {
+                        selectedMemo = nil
+                    }
+                }
                 .alert(item: $currentAlert) { alertType in
                     switch alertType {
                         case .delete:
@@ -414,7 +419,12 @@ struct MemosView: View {
         oldMemos: [Memo],
         newMemos: [Memo]
     ) {
-        selectedMemo = viewModel.selectedMemoAfterMemosChanged(
+        guard viewModel.fetchErrorMessage == nil else {
+            selectedMemo = nil
+            return
+        }
+
+        selectedMemo = viewModel.handleMemosChanged(
             oldMemos: oldMemos,
             newMemos: newMemos,
             editMode: editMode,
@@ -441,6 +451,40 @@ struct MemosView: View {
     }
 }
 
+private struct MemoFetchFailurePreview: View {
+    @State private var selectedMemo: Memo?
+
+    let viewModel: MemosViewModel
+    let failNextFetch: () -> Void
+
+    var body: some View {
+        VStack {
+            NavigationSplitView {
+                MemosView(
+                    editMode: .constant(.inactive),
+                    selectedMemo: $selectedMemo,
+                    showingAddMemo: .constant(false),
+                    viewModel: viewModel
+                )
+            } detail: {
+                if let selectedMemo {
+                    BrowseMemoView(memo: selectedMemo)
+                        .id(selectedMemo.id)
+                }
+                else {
+                    Text("No memos selected")
+                }
+            }
+
+            Button("Simulate fetch failure") {
+                failNextFetch()
+                viewModel.retryFetchMemos()
+            }
+            .disabled(selectedMemo == nil)
+        }
+    }
+}
+
 @MainActor
 private func makeMemoFetchFailurePreview() -> AnyView {
     do {
@@ -450,16 +494,15 @@ private func makeMemoFetchFailurePreview() -> AnyView {
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
 
-        let memoRepository = MemoRepository(modelContext: container.mainContext)
-        let userDefaultsRepository = UserDefaultsRepository()
+        let repository = MemoRepository(modelContext: container.mainContext)
+        try repository.add(
+            Memo(title: "Sample Memo", content: "Sample Content")
+        )
 
-        let memo = Memo(title: "Sample Memo", content: "Sample Content")
-        try memoRepository.add(memo)
-
-        var shouldFail = true
+        var shouldFail = false
         let viewModel = MemosViewModel(
-            memoRepository: memoRepository,
-            userDefaultsRepository: userDefaultsRepository,
+            memoRepository: repository,
+            userDefaultsRepository: UserDefaultsRepository(),
             authenticateHandler: { true },
             fetchMemosHandler: {
                 if shouldFail {
@@ -472,19 +515,15 @@ private func makeMemoFetchFailurePreview() -> AnyView {
                         ]
                     )
                 }
-                return try memoRepository.memos()
+                return try repository.memos()
             }
         )
 
         return AnyView(
-            NavigationStack {
-                MemosView(
-                    editMode: .constant(.inactive),
-                    selectedMemo: .constant(nil),
-                    showingAddMemo: .constant(false),
-                    viewModel: viewModel
-                )
-            }
+            MemoFetchFailurePreview(
+                viewModel: viewModel,
+                failNextFetch: { shouldFail = true }
+            )
             .modelContainer(container)
         )
     }

@@ -69,31 +69,3 @@ extension MemosView {
         }
     }
 }
-
-extension MemosViewModel {
-    /// 編集モードで選択中のメモに保護されたメモが含まれるか。
-    var containsProtectedSelectedMemo: Bool {
-        selectedMemos().contains { $0.protected }
-    }
-
-    /// 親が保持する選択状態を基準に、一覧変更後の選択状態を返す。
-    ///
-    /// 既存の handleMemosChanged は ViewModel の selectedMemo を
-    /// 使用するため、処理時に現在の選択値を渡す。
-    func selectedMemoAfterMemosChanged(
-        oldMemos: [Memo],
-        newMemos: [Memo],
-        editMode: EditMode,
-        currentSelectedMemo: Memo?
-    ) -> Memo? {
-        selectedMemo = currentSelectedMemo
-
-        handleMemosChanged(
-            oldMemos: oldMemos,
-            newMemos: newMemos,
-            editMode: editMode
-        )
-
-        return selectedMemo
-    }
-}
