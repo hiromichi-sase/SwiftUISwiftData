@@ -28,10 +28,9 @@ struct TagsViewModelTests {
         try dependency.tagRepository.add(tag2)
         try dependency.tagRepository.add(tag3)
 
-        dependency.testTarget.onTapDone()
-        dependency.testTarget.selectedTag = tag2
+        var selectedTag: Tag? = tag2
         dependency.testTarget.tagToDelete = tag2
-        dependency.testTarget.confirmDelete()
+        dependency.testTarget.confirmDelete(editMode: .inactive, selectedTag: &selectedTag)
 
         let tags = try dependency.tagRepository.tags()
         #expect(tags.count == 2)
@@ -40,10 +39,28 @@ struct TagsViewModelTests {
         #expect(tags[1].title == "C")
         #expect(tags[1].order == 2)
 
-        #expect(dependency.testTarget.selectedTag == nil)
+        #expect(selectedTag == nil)
         #expect(dependency.testTarget.tagToDelete == nil)
         #expect(dependency.testTarget.selection.isEmpty)
         #expect(dependency.testTarget.toastMessage == "Successfully deleted!")
+    }
+
+    @Test
+    func confirmDelete_otherTag_preservesSelectedTag() throws {
+        let dependency = try Dependency()
+        defer { dependency.removeUserDefaults() }
+
+        let selected = Tag(title: "Selected", color: "#111111")
+        let deleted = Tag(title: "Deleted", color: "#222222")
+        try dependency.tagRepository.add(selected)
+        try dependency.tagRepository.add(deleted)
+
+        var selectedTag: Tag? = selected
+        dependency.testTarget.tagToDelete = deleted
+        dependency.testTarget.confirmDelete(editMode: .inactive, selectedTag: &selectedTag)
+
+        #expect(selectedTag?.id == selected.id)
+        #expect(try dependency.tagRepository.tags().map(\.id) == [selected.id])
     }
 
     @Test
@@ -59,9 +76,9 @@ struct TagsViewModelTests {
         try dependency.tagRepository.add(tag2)
         try dependency.tagRepository.add(tag3)
 
-        dependency.testTarget.onTapEdit()
+        var selectedTag: Tag?
         dependency.testTarget.selection = [tag2.id]
-        dependency.testTarget.confirmDelete()
+        dependency.testTarget.confirmDelete(editMode: .active, selectedTag: &selectedTag)
 
         let tags = try dependency.tagRepository.tags()
         #expect(tags.count == 2)
@@ -80,9 +97,9 @@ struct TagsViewModelTests {
         let tag1 = Tag(title: "A", color: "#111111", order: 1)
         try dependency.tagRepository.add(tag1)
 
-        dependency.testTarget.onTapDone()
+        var selectedTag: Tag?
         dependency.testTarget.tagToDelete = nil
-        dependency.testTarget.confirmDelete()
+        dependency.testTarget.confirmDelete(editMode: .inactive, selectedTag: &selectedTag)
 
         let tags = try dependency.tagRepository.tags()
         #expect(tags.count == 1)
@@ -112,27 +129,13 @@ struct TagsViewModelTests {
     // MARK: - Intents / State
 
     @Test
-    func onTapEdit_clearsSelectedTag_andActivatesEditMode() {
+    func onTapDone_clearsSelection() {
         let dependency = try! Dependency()
         defer { dependency.removeUserDefaults() }
 
-        dependency.testTarget.selectedTag = Tag(title: "X", color: "#000000", order: 1)
-        dependency.testTarget.onTapEdit()
-
-        #expect(dependency.testTarget.selectedTag == nil)
-        #expect(dependency.testTarget.editMode == .active)
-    }
-
-    @Test
-    func onTapDone_clearsSelection_andInactivatesEditMode() {
-        let dependency = try! Dependency()
-        defer { dependency.removeUserDefaults() }
-
-        dependency.testTarget.editMode = .active
         dependency.testTarget.selection = [UUID(), UUID()]
         dependency.testTarget.onTapDone()
 
-        #expect(dependency.testTarget.editMode == .inactive)
         #expect(dependency.testTarget.selection.isEmpty)
     }
 
@@ -174,21 +177,6 @@ struct TagsViewModelTests {
     }
 
     @Test
-    func onTapRowInNormalMode_and_onTapPreview_setSelectedTag() {
-        let dependency = try! Dependency()
-        defer { dependency.removeUserDefaults() }
-
-        let tag = Tag(title: "X", color: "#000000", order: 1)
-
-        dependency.testTarget.onTapRowInNormalMode(tag)
-        #expect(dependency.testTarget.selectedTag?.id == tag.id)
-
-        dependency.testTarget.selectedTag = nil
-        dependency.testTarget.onTapPreview(tag)
-        #expect(dependency.testTarget.selectedTag?.id == tag.id)
-    }
-
-    @Test
     func onTapSelectAll_and_onTapDeselectAll_work() throws {
         let dependency = try Dependency()
         defer { dependency.removeUserDefaults() }
@@ -201,7 +189,9 @@ struct TagsViewModelTests {
         // fetch更新を待たず、直接再読込トリガとして change を通す
         let old = dependency.testTarget.tags
         let new = try dependency.tagRepository.tags()
-        dependency.testTarget.onTagsChanged(oldTags: old, newTags: new)
+        var editMode: EditMode = .inactive
+        var selectedTag: Tag?
+        dependency.testTarget.onTagsChanged(oldTags: old, newTags: new, editMode: &editMode, selectedTag: &selectedTag)
 
         dependency.testTarget.onTapSelectAll()
         #expect(dependency.testTarget.selection == Set([tag1.id, tag2.id]))
@@ -217,18 +207,14 @@ struct TagsViewModelTests {
 
         let tag = Tag(title: "X", color: "#000000", order: 1)
         dependency.testTarget.showingAddTag = true
-        dependency.testTarget.selectedTag = tag
         dependency.testTarget.selection = [tag.id]
-        dependency.testTarget.editMode = .active
         dependency.testTarget.tagToDelete = tag
         dependency.testTarget.currentAlert = .delete
 
         dependency.testTarget.onCloseAllPresentedViews()
 
         #expect(dependency.testTarget.showingAddTag == false)
-        #expect(dependency.testTarget.selectedTag == nil)
         #expect(dependency.testTarget.selection.isEmpty)
-        #expect(dependency.testTarget.editMode == .inactive)
         #expect(dependency.testTarget.tagToDelete == nil)
         #expect(dependency.testTarget.currentAlert == nil)
     }
@@ -245,10 +231,9 @@ struct TagsViewModelTests {
         try dependency.tagRepository.add(tag1)
         try dependency.tagRepository.add(tag2)
 
-        dependency.testTarget.onTapDone()
-        dependency.testTarget.onTagsChanged(oldTags: dependency.testTarget.tags, newTags: try dependency.tagRepository.tags())
-
-        #expect(dependency.testTarget.navigationTitle.contains("Tags ("))
+        #expect(dependency.testTarget.navigationTitle(editMode: .inactive) == "Tags (2)")
+        dependency.testTarget.selection = [tag1.id]
+        #expect(dependency.testTarget.navigationTitle(editMode: .active) == "Tags (1/2)")
     }
 
     @Test
@@ -260,9 +245,6 @@ struct TagsViewModelTests {
         let tag2 = Tag(title: "B", color: "#222222", order: 2)
         try dependency.tagRepository.add(tag1)
         try dependency.tagRepository.add(tag2)
-
-        dependency.testTarget.onTapEdit()
-        dependency.testTarget.onTagsChanged(oldTags: dependency.testTarget.tags, newTags: try dependency.tagRepository.tags())
 
         #expect(dependency.testTarget.canDeleteInEditMode == false)
         #expect(dependency.testTarget.canSelectAll == true)
@@ -279,11 +261,12 @@ struct TagsViewModelTests {
         let dependency = try! Dependency()
         defer { dependency.removeUserDefaults() }
 
-        dependency.testTarget.editMode = .active
+        var editMode: EditMode = .active
+        var selectedTag: Tag?
         dependency.testTarget.selection = [UUID()]
-        dependency.testTarget.onTagsChanged(oldTags: [Tag(title: "A", color: "#111111", order: 1)], newTags: [])
+        dependency.testTarget.onTagsChanged(oldTags: [Tag(title: "A", color: "#111111", order: 1)], newTags: [], editMode: &editMode, selectedTag: &selectedTag)
 
-        #expect(dependency.testTarget.editMode == .inactive)
+        #expect(editMode == .inactive)
         #expect(dependency.testTarget.selection.isEmpty)
     }
 
@@ -295,12 +278,34 @@ struct TagsViewModelTests {
         let old = [Tag(title: "A", color: "#111111", order: 1)]
         let added = Tag(title: "B", color: "#222222", order: 2)
 
-        dependency.testTarget.editMode = .inactive
-        dependency.testTarget.onTagsChanged(oldTags: old, newTags: old + [added])
+        var editMode: EditMode = .inactive
+        var selectedTag: Tag?
+        dependency.testTarget.onTagsChanged(oldTags: old, newTags: old + [added], editMode: &editMode, selectedTag: &selectedTag)
 
-        #expect(dependency.testTarget.selectedTag?.id == added.id)
+        #expect(selectedTag?.id == added.id)
         #expect(dependency.testTarget.consumeScrollTargetID() == added.id)
         #expect(dependency.testTarget.consumeScrollTargetID() == nil)
+    }
+
+    @Test(arguments: [false, true])
+    func onTagsChanged_removingTag_updatesSelection(removeSelected: Bool) throws {
+        let dependency = try Dependency()
+        defer { dependency.removeUserDefaults() }
+
+        let selected = Tag(title: "Selected", color: "#111111")
+        let other = Tag(title: "Other", color: "#222222")
+        var selectedTag: Tag? = selected
+        var editMode: EditMode = .inactive
+
+        dependency.testTarget.onTagsChanged(
+            oldTags: [selected, other],
+            newTags: [removeSelected ? other : selected],
+            editMode: &editMode,
+            selectedTag: &selectedTag
+        )
+
+        #expect(selectedTag?.id == (removeSelected ? nil : selected.id))
+        #expect(editMode == .inactive)
     }
 
     // MARK: - UserDefaults getters
@@ -675,11 +680,12 @@ struct TagsViewModelTests {
             userDefaultsRepository: support.userDefaultsRepository
         )
 
-        viewModel.onTapEdit()
+        var selectedTag: Tag? = tagB
         viewModel.selection = [tagB.id]
-        viewModel.confirmDelete()
+        viewModel.confirmDelete(editMode: .active, selectedTag: &selectedTag)
 
         #expect(viewModel.currentAlert == .error)
+        #expect(selectedTag?.id == tagB.id)
         #expect(viewModel.selection == [tagB.id])
         #expect(viewModel.tags.map(\.title) == ["A", "B", "C"])
         #expect(viewModel.tags.map(\.order) == [1, 2, 3])
@@ -689,9 +695,10 @@ struct TagsViewModelTests {
         // 選択を維持したまま再試行する。
         viewModel.currentAlert = nil
         shouldFail = false
-        viewModel.confirmDelete()
+        viewModel.confirmDelete(editMode: .active, selectedTag: &selectedTag)
 
         #expect(viewModel.currentAlert == nil)
+        #expect(selectedTag == nil)
         #expect(viewModel.selection.isEmpty)
         #expect(viewModel.tags.map(\.title) == ["A", "C"])
         #expect(viewModel.tags.map(\.order) == [1, 2])
@@ -745,7 +752,6 @@ struct TagsViewModelTests {
             userDefaultsRepository: support.userDefaultsRepository
         )
 
-        viewModel.onTapEdit()
         viewModel.selection = [tagB.id]
         viewModel.moveTag(from: IndexSet(integer: 2), to: 1)
 
@@ -904,7 +910,7 @@ struct TagsViewModelTests {
             }
         )
 
-        viewModel.onTapEdit()
+        var editMode: EditMode = .active
         viewModel.selection = [firstTag.id]
 
         // 保存は成功するが、didSave 後の一覧取得を失敗させる。
@@ -914,12 +920,13 @@ struct TagsViewModelTests {
 
         #expect(viewModel.fetchErrorMessage == "Simulated fetch failure")
         #expect(viewModel.tags.map(\.id) == [firstTag.id])
-        #expect(viewModel.editMode == .active)
+        #expect(editMode == .active)
 
         // 取得失敗中でも編集モードを終了できる。
         viewModel.onTapDone()
+        editMode = .inactive
 
-        #expect(viewModel.editMode == .inactive)
+        #expect(editMode == .inactive)
         #expect(viewModel.selection.isEmpty)
         #expect(viewModel.fetchErrorMessage == "Simulated fetch failure")
 

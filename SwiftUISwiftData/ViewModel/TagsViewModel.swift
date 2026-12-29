@@ -24,8 +24,6 @@ final class TagsViewModel {
     typealias FetchTagsHandler = () throws -> [Tag]
 
     private(set) var tags: [Tag] = []
-    var editMode: EditMode = .inactive
-    var selectedTag: Tag?
     var selection: Set<UUID> = []
     var showingAddTag = false
     var tagToDelete: Tag?
@@ -65,7 +63,7 @@ final class TagsViewModel {
 
     // MARK: - Derived State
 
-    var navigationTitle: String {
+    func navigationTitle(editMode: EditMode) -> String {
         if editMode.isEditing {
             return "Tags (\(selection.count)/\(tags.count))"
         }
@@ -105,14 +103,8 @@ final class TagsViewModel {
         fetchTags()
     }
 
-    func onTapEdit() {
-        selectedTag = nil
-        editMode = .active
-    }
-
     func onTapDone() {
         selection.removeAll()
-        editMode = .inactive
     }
 
     func onTapAdd() {
@@ -133,14 +125,6 @@ final class TagsViewModel {
         }
     }
 
-    func onTapRowInNormalMode(_ tag: Tag) {
-        selectedTag = tag
-    }
-
-    func onTapPreview(_ tag: Tag) {
-        selectedTag = tag
-    }
-
     func onTapSelectAll() {
         selection = Set(tags.map(\.id))
     }
@@ -151,14 +135,12 @@ final class TagsViewModel {
 
     func onCloseAllPresentedViews() {
         showingAddTag = false
-        selectedTag = nil
         selection.removeAll()
-        editMode = .inactive
         tagToDelete = nil
         currentAlert = nil
     }
 
-    func confirmDelete() {
+    func confirmDelete(editMode: EditMode, selectedTag: inout Tag?) {
         let targets: [Tag]
         if editMode.isEditing {
             targets = tags.filter { selection.contains($0.id) }
@@ -206,7 +188,12 @@ final class TagsViewModel {
         }
     }
 
-    func onTagsChanged(oldTags: [Tag], newTags: [Tag]) {
+    func onTagsChanged(
+        oldTags: [Tag],
+        newTags: [Tag],
+        editMode: inout EditMode,
+        selectedTag: inout Tag?
+    ) {
         switch editMode {
             case .active:
                 if newTags.isEmpty {
@@ -221,6 +208,11 @@ final class TagsViewModel {
                     selection.removeAll()
                     selectedTag = newTag
                     scrollTargetID = newTag.id
+                }
+                else if let selectedID = selectedTag?.id,
+                    !newTags.contains(where: { $0.id == selectedID })
+                {
+                    selectedTag = nil
                 }
             default:
                 break

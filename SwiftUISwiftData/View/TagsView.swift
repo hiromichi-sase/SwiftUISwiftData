@@ -64,29 +64,6 @@ struct TagsView: View {
     var body: some View {
         VStack(spacing: 8.0) {
             list
-                .onAppear {
-                    syncExternalState()
-                }
-                .onChange(of: editMode) { _, newValue in
-                    if viewModel.editMode != newValue {
-                        viewModel.editMode = newValue
-                    }
-                }
-                .onChange(of: selectedTag) { _, newValue in
-                    if viewModel.selectedTag != newValue {
-                        viewModel.selectedTag = newValue
-                    }
-                }
-                .onChange(of: viewModel.editMode) { _, newValue in
-                    if editMode != newValue {
-                        editMode = newValue
-                    }
-                }
-                .onChange(of: viewModel.selectedTag) { _, newValue in
-                    if selectedTag != newValue {
-                        selectedTag = newValue
-                    }
-                }
                 .onChange(of: viewModel.tags) { oldTags, newTags in
                     handleTagsChanged(
                         oldTags: oldTags,
@@ -98,11 +75,11 @@ struct TagsView: View {
                 }
                 .navigationTitle(
                     viewModel.fetchErrorMessage == nil
-                        ? viewModel.navigationTitle
+                        ? viewModel.navigationTitle(editMode: editMode)
                         : "Tags"
                 )
                 .navigationBarTitleDisplayMode(.inline)
-                .navigationBarBackButtonHidden(viewModel.editMode.isEditing)
+                .navigationBarBackButtonHidden(editMode.isEditing)
                 .toolbar {
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         toolbarTopTrailing
@@ -114,7 +91,7 @@ struct TagsView: View {
                         .disabled(viewModel.fetchErrorMessage != nil)
                     }
                 }
-                .environment(\.editMode, $viewModel.editMode)
+                .environment(\.editMode, $editMode)
                 .sheet(isPresented: $viewModel.showingAddTag) {
                     EditTagView(
                         viewModel: viewModel.makeEditTagViewModel()
@@ -127,20 +104,10 @@ struct TagsView: View {
                     )
                 ) { _ in
                     viewModel.onCloseAllPresentedViews()
+                    selectedTag = nil
+                    editMode = .inactive
                 }
                 .toast(message: $viewModel.toastMessage)
-        }
-    }
-
-    // MARK: - State Synchronization
-
-    private func syncExternalState() {
-        if viewModel.editMode != editMode {
-            viewModel.editMode = editMode
-        }
-
-        if viewModel.selectedTag != selectedTag {
-            viewModel.selectedTag = selectedTag
         }
     }
 
@@ -150,7 +117,9 @@ struct TagsView: View {
     ) {
         viewModel.onTagsChanged(
             oldTags: oldTags,
-            newTags: newTags
+            newTags: newTags,
+            editMode: &editMode,
+            selectedTag: &selectedTag
         )
 
         guard let id = viewModel.consumeScrollTargetID(),
@@ -177,7 +146,7 @@ struct TagsView: View {
         else {
             ScrollViewReader { proxy in
                 VStack {
-                    if viewModel.editMode.isEditing {
+                    if editMode.isEditing {
                         editingList
                     }
                     else {
@@ -226,7 +195,7 @@ struct TagsView: View {
             EmptyListView(message: "No Tags")
         }
         else {
-            List(selection: $viewModel.selectedTag) {
+            List(selection: $selectedTag) {
                 ForEach(viewModel.tags) { tag in
                     inactiveRow(for: tag)
                         .id(tag.id)
@@ -268,7 +237,10 @@ struct TagsView: View {
                     title: Text("Delete"),
                     message: Text("Are you sure you want to delete selected tag(s)?"),
                     primaryButton: .destructive(Text("Delete")) {
-                        viewModel.confirmDelete()
+                        viewModel.confirmDelete(
+                            editMode: editMode,
+                            selectedTag: &selectedTag
+                        )
                     },
                     secondaryButton: .cancel()
                 )
@@ -288,16 +260,18 @@ struct TagsView: View {
 
     @ViewBuilder
     private var toolbarTopTrailing: some View {
-        if viewModel.editMode.isEditing {
+        if editMode.isEditing {
             // 取得失敗中も編集モードを終了できる。
             Button("Done", systemImage: "checkmark") {
                 viewModel.onTapDone()
+                editMode = .inactive
             }
             .keyboardShortcut(.cancelAction)
         }
         else if !viewModel.tags.isEmpty {
             Button("Edit", systemImage: "pencil") {
-                viewModel.onTapEdit()
+                selectedTag = nil
+                editMode = .active
             }
             .disabled(viewModel.fetchErrorMessage != nil)
             .keyboardShortcut("e", modifiers: [.command])
@@ -306,7 +280,7 @@ struct TagsView: View {
 
     @ViewBuilder
     private var toolbarBottomBar: some View {
-        if viewModel.editMode.isEditing {
+        if editMode.isEditing {
             Button("trash", systemImage: "trash") {
                 viewModel.onTapDelete(tag: nil)
             }
@@ -370,18 +344,18 @@ struct TagsView: View {
         makeTagRow(for: tag)
             .contentShape(Rectangle())
             .onTapGesture {
-                viewModel.onTapRowInNormalMode(tag)
+                selectedTag = tag
             }
             .contextMenu {
                 Button("Preview", systemImage: "eye") {
-                    viewModel.onTapPreview(tag)
+                    selectedTag = tag
                 }
             }
             .listRowInsets(.init())
             .moveDisabled(true)
             .listRowBackground(
                 Color(
-                    uiColor: tag == viewModel.selectedTag
+                    uiColor: tag == selectedTag
                         ? .quaternaryLabel
                         : .systemBackground
                 )
