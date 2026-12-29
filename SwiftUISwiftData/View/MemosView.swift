@@ -452,7 +452,8 @@ struct MemosView: View {
 }
 
 private struct MemoFetchFailurePreview: View {
-    @State private var selectedMemo: Memo?
+    @State
+    private var selectedMemo: Memo?
 
     let viewModel: MemosViewModel
     let failNextFetch: () -> Void
