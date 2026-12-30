@@ -70,6 +70,11 @@ struct TagsView: View {
                         newTags: newTags
                     )
                 }
+                .onChange(of: viewModel.fetchErrorMessage, initial: true) { _, message in
+                    if message != nil {
+                        selectedTag = nil
+                    }
+                }
                 .alert(item: $viewModel.currentAlert) { alertType in
                     alert(for: alertType)
                 }
@@ -115,6 +120,11 @@ struct TagsView: View {
         oldTags: [Tag],
         newTags: [Tag]
     ) {
+        guard viewModel.fetchErrorMessage == nil else {
+            selectedTag = nil
+            return
+        }
+
         viewModel.onTagsChanged(
             oldTags: oldTags,
             newTags: newTags,
@@ -363,6 +373,40 @@ struct TagsView: View {
     }
 }
 
+private struct TagFetchFailurePreview: View {
+    @State
+    private var selectedTag: Tag?
+
+    let viewModel: TagsViewModel
+    let failNextFetch: () -> Void
+
+    var body: some View {
+        VStack {
+            NavigationSplitView {
+                TagsView(
+                    editMode: .constant(.inactive),
+                    selectedTag: $selectedTag,
+                    viewModel: viewModel
+                )
+            } detail: {
+                if let selectedTag {
+                    BrowseTagView(tag: selectedTag)
+                        .id(selectedTag.id)
+                }
+                else {
+                    Text("No tags selected")
+                }
+            }
+
+            Button("Simulate fetch failure") {
+                failNextFetch()
+                viewModel.retryFetchTags()
+            }
+            .disabled(selectedTag == nil)
+        }
+    }
+}
+
 @MainActor
 private func makeTagFetchFailurePreview() -> AnyView {
     do {
@@ -376,7 +420,7 @@ private func makeTagFetchFailurePreview() -> AnyView {
             Tag(title: "Test Tag", color: "#FF0000")
         )
 
-        var shouldFail = true
+        var shouldFail = false
         let viewModel = TagsViewModel(
             tagRepository: repository,
             userDefaultsRepository: UserDefaultsRepository(),
@@ -396,13 +440,10 @@ private func makeTagFetchFailurePreview() -> AnyView {
         )
 
         return AnyView(
-            NavigationStack {
-                TagsView(
-                    editMode: .constant(.inactive),
-                    selectedTag: .constant(nil),
-                    viewModel: viewModel
-                )
-            }
+            TagFetchFailurePreview(
+                viewModel: viewModel,
+                failNextFetch: { shouldFail = true }
+            )
             .modelContainer(container)
         )
     }
