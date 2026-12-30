@@ -14,6 +14,85 @@ import Testing
 struct FilterMemosViewModelTests {
     @MainActor
     @Test
+    func fetchTags_failureAndRetry_preservesFilterConditions() throws {
+        struct SimulatedFetchError: LocalizedError {
+            var errorDescription: String? { "Simulated tag fetch failure" }
+        }
+
+        let support = TestDependencySupport()
+        defer { support.removeUserDefaults() }
+
+        let container = try ModelContainer(
+            for: Memo.self,
+            Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let repository = TagRepository(modelContext: container.mainContext)
+        let tag = Tag(title: "Tag", color: "#FF0000")
+        try repository.add(tag)
+
+        var shouldFail = true
+        let viewModel = FilterMemosViewModel(
+            tagRepository: repository,
+            userDefaultsRepository: support.userDefaultsRepository,
+            fetchTagsHandler: {
+                if shouldFail { throw SimulatedFetchError() }
+                return try repository.tags()
+            }
+        )
+        viewModel.setInitialFilter(title: "Original", tags: [tag])
+        viewModel.editingTitle = "Edited"
+
+        #expect(viewModel.fetchTagsErrorMessage == "Simulated tag fetch failure")
+        #expect(viewModel.tags.isEmpty)
+        #expect(!viewModel.canSelectTags)
+        #expect(!viewModel.saveButtonDisabled)
+        let result = viewModel.buildSaveResult()
+        #expect(result.title == "Edited")
+        #expect(result.tags.map(\.id) == [tag.id])
+
+        viewModel.retryFetchTags()
+        #expect(viewModel.fetchTagsErrorMessage == "Simulated tag fetch failure")
+
+        shouldFail = false
+        viewModel.retryFetchTags()
+        #expect(viewModel.fetchTagsErrorMessage == nil)
+        #expect(viewModel.tags.map(\.id) == [tag.id])
+        #expect(viewModel.canSelectTags)
+        #expect(viewModel.editingTitle == "Edited")
+        #expect(viewModel.editingTags.map(\.id) == [tag.id])
+
+        shouldFail = true
+        viewModel.retryFetchTags()
+        #expect(viewModel.fetchTagsErrorMessage == "Simulated tag fetch failure")
+        #expect(viewModel.tags.map(\.id) == [tag.id])
+        #expect(!viewModel.canSelectTags)
+        #expect(viewModel.editingTitle == "Edited")
+        #expect(viewModel.editingTags.map(\.id) == [tag.id])
+    }
+
+    @MainActor
+    @Test
+    func fetchTags_emptyResult_isNotAnError() throws {
+        let support = TestDependencySupport()
+        defer { support.removeUserDefaults() }
+        let container = try ModelContainer(
+            for: Memo.self,
+            Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let viewModel = FilterMemosViewModel(
+            tagRepository: TagRepository(modelContext: container.mainContext),
+            userDefaultsRepository: support.userDefaultsRepository
+        )
+
+        #expect(viewModel.tags.isEmpty)
+        #expect(viewModel.fetchTagsErrorMessage == nil)
+        #expect(!viewModel.canSelectTags)
+    }
+
+    @MainActor
+    @Test
     func titleLineLimit_reflectsUserDefaults() {
         let dependency = Dependency()
         defer { dependency.removeUserDefaults() }

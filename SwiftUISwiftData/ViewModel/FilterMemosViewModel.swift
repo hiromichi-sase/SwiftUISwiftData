@@ -5,6 +5,7 @@
 //  Created by Hiromichi Sase on 2026/07/21.
 //
 
+import Foundation
 import SwiftData
 
 /// メモのフィルター条件を編集・適用する ViewModel。
@@ -12,6 +13,8 @@ import SwiftData
 @MainActor
 final class FilterMemosViewModel {
     // MARK: - Types
+
+    typealias FetchTagsHandler = () throws -> [Tag]
 
     struct FilterApplyResult {
         let isFiltering: Bool
@@ -24,11 +27,13 @@ final class FilterMemosViewModel {
 
     private let userDefaultsRepository: UserDefaultsRepository
     private let tagRepository: TagRepository?
+    private let fetchTagsHandler: FetchTagsHandler
 
     // MARK: - State
 
     /// 選択可能なタグ。
     private(set) var tags: [Tag] = []
+    private(set) var fetchTagsErrorMessage: String?
 
     /// フィルター画面を開いたときの条件。
     private var originalTitle = ""
@@ -42,11 +47,13 @@ final class FilterMemosViewModel {
 
     init(
         tagRepository: TagRepository,
-        userDefaultsRepository: UserDefaultsRepository
+        userDefaultsRepository: UserDefaultsRepository,
+        fetchTagsHandler: FetchTagsHandler? = nil
     ) {
         self.tagRepository = tagRepository
         self.userDefaultsRepository = userDefaultsRepository
-        tags = (try? tagRepository.tags()) ?? []
+        self.fetchTagsHandler = fetchTagsHandler ?? { try tagRepository.tags() }
+        retryFetchTags()
     }
 
     /// テスト・プレビュー用のイニシャライザ。
@@ -56,6 +63,7 @@ final class FilterMemosViewModel {
     ) {
         self.tagRepository = nil
         self.userDefaultsRepository = userDefaultsRepository
+        self.fetchTagsHandler = { tags }
         self.tags = tags
     }
 
@@ -83,7 +91,21 @@ final class FilterMemosViewModel {
         !editingTitle.isEmpty || !editingTags.isEmpty
     }
 
+    var canSelectTags: Bool {
+        fetchTagsErrorMessage == nil && !tags.isEmpty
+    }
+
     // MARK: - Intents
+
+    func retryFetchTags() {
+        do {
+            tags = try fetchTagsHandler()
+            fetchTagsErrorMessage = nil
+        }
+        catch {
+            fetchTagsErrorMessage = error.localizedDescription
+        }
+    }
 
     /// 親画面のフィルター条件を初期値として設定する。
     func setInitialFilter(title: String, tags: [Tag]) {

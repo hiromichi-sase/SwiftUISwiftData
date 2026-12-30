@@ -106,20 +106,34 @@ struct FilterMemosView: View {
                     )
                     .padding(.bottom, 8)
 
-                    HStack(spacing: 12) {
-                        Text(viewModel.tags.isEmpty ? "No Tags" : "Select Tags")
-                        Button {
-                            showSelectTagView = true
-                        } label: {
-                            Image(
-                                systemName: viewModel.editingTags.isEmpty
-                                    ? "tag"
-                                    : "tag.fill"
-                            )
-                            .font(.system(size: 24))
-                            .tint(.primary)
+                    if let message = viewModel.fetchTagsErrorMessage {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Unable to load tags")
+                                .font(.headline)
+                            Text(message)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            Button("Retry") {
+                                viewModel.retryFetchTags()
+                            }
                         }
-                        .disabled(viewModel.tags.isEmpty)
+                    }
+                    else {
+                        HStack(spacing: 12) {
+                            Text(viewModel.tags.isEmpty ? "No Tags" : "Select Tags")
+                            Button {
+                                showSelectTagView = true
+                            } label: {
+                                Image(
+                                    systemName: viewModel.editingTags.isEmpty
+                                        ? "tag"
+                                        : "tag.fill"
+                                )
+                                .font(.system(size: 24))
+                                .tint(.primary)
+                            }
+                            .disabled(!viewModel.canSelectTags)
+                        }
                     }
 
                     Spacer()
@@ -232,4 +246,57 @@ struct FilterMemosView: View {
         tagsForFiltering: .constant([]),
         selectedMemo: .constant(nil)
     )
+}
+
+@MainActor
+private func makeFilterMemosTagFetchFailurePreview() -> AnyView {
+    do {
+        let container = try ModelContainer(
+            for: Memo.self,
+            Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let repository = TagRepository(modelContext: container.mainContext)
+        let tag = Tag(title: "Sample Tag", color: "#FF0000")
+        try repository.add(tag)
+
+        var shouldFail = true
+        let viewModel = FilterMemosViewModel(
+            tagRepository: repository,
+            userDefaultsRepository: UserDefaultsRepository(),
+            fetchTagsHandler: {
+                if shouldFail {
+                    shouldFail = false
+                    throw NSError(
+                        domain: "Preview",
+                        code: 1,
+                        userInfo: [
+                            NSLocalizedDescriptionKey: "Simulated tag fetch failure"
+                        ]
+                    )
+                }
+                return try repository.tags()
+            }
+        )
+
+        return AnyView(
+            FilterMemosView(
+                isFiltering: .constant(true),
+                title: .constant("Sample keyword"),
+                tagsForFiltering: .constant([tag]),
+                selectedMemo: .constant(nil),
+                viewModel: viewModel
+            )
+            .modelContainer(container)
+        )
+    }
+    catch {
+        return AnyView(
+            Text("Preview setup failed: \(error.localizedDescription)")
+        )
+    }
+}
+
+#Preview("Tag fetch failure") {
+    makeFilterMemosTagFetchFailurePreview()
 }
