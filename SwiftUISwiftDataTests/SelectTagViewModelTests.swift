@@ -14,6 +14,86 @@ import Testing
 struct SelectTagViewModelTests {
     @MainActor
     @Test
+    func fetchTags_failureAndRetry_controlsSaving() throws {
+        struct SimulatedFetchError: LocalizedError {
+            var errorDescription: String? { "Simulated tag fetch failure" }
+        }
+
+        let support = TestDependencySupport()
+        defer { support.removeUserDefaults() }
+        let container = try ModelContainer(
+            for: Memo.self,
+            Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let repository = TagRepository(modelContext: container.mainContext)
+        let selectedTag = Tag(title: "Selected", color: "#FF0000")
+        let anotherTag = Tag(title: "Another", color: "#00FF00")
+        try repository.add(selectedTag)
+        try repository.add(anotherTag)
+
+        var shouldFail = true
+        let viewModel = SelectTagViewModel(
+            tagRepository: repository,
+            userDefaultsRepository: support.userDefaultsRepository,
+            fetchTagsHandler: {
+                if shouldFail { throw SimulatedFetchError() }
+                return try repository.tags()
+            }
+        )
+        let selectedTags = [selectedTag]
+        var selection = viewModel.selectedIDs(from: selectedTags)
+
+        #expect(viewModel.fetchTagsErrorMessage == "Simulated tag fetch failure")
+        #expect(viewModel.tags.isEmpty)
+        #expect(!viewModel.canSave(selection: selection, selectedTags: selectedTags))
+        #expect(!viewModel.canSave(selection: [], selectedTags: selectedTags))
+        viewModel.retryFetchTags()
+        #expect(viewModel.fetchTagsErrorMessage == "Simulated tag fetch failure")
+
+        shouldFail = false
+        viewModel.retryFetchTags()
+        #expect(viewModel.fetchTagsErrorMessage == nil)
+        #expect(viewModel.tags.map(\.id) == [selectedTag.id, anotherTag.id])
+        #expect(!viewModel.canSave(selection: selection, selectedTags: selectedTags))
+        viewModel.toggleSelection(&selection, for: anotherTag.id)
+        #expect(viewModel.canSave(selection: selection, selectedTags: selectedTags))
+        #expect(viewModel.selectedTags(from: selection).map(\.id) == [selectedTag.id, anotherTag.id])
+
+        shouldFail = true
+        viewModel.retryFetchTags()
+        #expect(viewModel.fetchTagsErrorMessage == "Simulated tag fetch failure")
+        #expect(viewModel.tags.map(\.id) == [selectedTag.id, anotherTag.id])
+        #expect(!viewModel.canSave(selection: selection, selectedTags: selectedTags))
+
+        shouldFail = false
+        viewModel.retryFetchTags()
+        #expect(viewModel.canSave(selection: selection, selectedTags: selectedTags))
+        #expect(viewModel.selectedTags(from: selection).map(\.id) == [selectedTag.id, anotherTag.id])
+    }
+
+    @MainActor
+    @Test
+    func fetchTags_emptyResult_isNotAnError() throws {
+        let support = TestDependencySupport()
+        defer { support.removeUserDefaults() }
+        let container = try ModelContainer(
+            for: Memo.self,
+            Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let viewModel = SelectTagViewModel(
+            tagRepository: TagRepository(modelContext: container.mainContext),
+            userDefaultsRepository: support.userDefaultsRepository
+        )
+
+        #expect(viewModel.tags.isEmpty)
+        #expect(viewModel.fetchTagsErrorMessage == nil)
+        #expect(!viewModel.canSave(selection: [], selectedTags: []))
+    }
+
+    @MainActor
+    @Test
     func getTitleLineLimit() {
         let titleLineLimit = 3
         let dependency = Dependency()

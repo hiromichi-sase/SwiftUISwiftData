@@ -67,25 +67,44 @@ struct SelectTagView: View {
     var body: some View {
         NavigationStack(path: $path) {
             VStack {
-                List(selection: $selection) {
-                    ForEach(viewModel.tags) { tag in
-                        activeRow(for: tag)
-                            .id(tag.id)
-                            .tag(tag.id)
+                if let message = viewModel.fetchTagsErrorMessage {
+                    VStack(spacing: 12) {
+                        Text("Unable to load tags")
+                            .font(.headline)
+                        Text(message)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                        Button("Retry") {
+                            viewModel.retryFetchTags()
+                        }
+                    }
+                    .padding()
+                }
+                else if viewModel.tags.isEmpty {
+                    EmptyListView(message: "No Tags")
+                }
+                else {
+                    List(selection: $selection) {
+                        ForEach(viewModel.tags) { tag in
+                            activeRow(for: tag)
+                                .id(tag.id)
+                                .tag(tag.id)
+                        }
                     }
                 }
-                .navigationTitle("Select Tag")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItemGroup(placement: .topBarLeading) {
-                        toolbarItemTopBarLeading
-                    }
-                    ToolbarItemGroup(placement: .topBarTrailing) {
-                        toolbarItemTopBarTrailing
-                    }
-                }
-                .environment(\.editMode, $editMode)
             }
+            .navigationTitle("Select Tag")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    toolbarItemTopBarLeading
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    toolbarItemTopBarTrailing
+                }
+            }
+            .environment(\.editMode, $editMode)
             .onAppear {
                 setupOnAppear()
             }
@@ -136,11 +155,79 @@ struct SelectTagView: View {
             selectedTags = viewModel.selectedTags(from: selection)
             dismiss()
         }
-        .disabled(selection == selectedTagIDs)
+        .disabled(
+            !didInitializeSelection
+                || !viewModel.canSave(
+                    selection: selection,
+                    selectedTags: selectedTags
+                )
+        )
         .keyboardShortcut("s", modifiers: [.command])
     }
+}
 
-    private var selectedTagIDs: Set<UUID> {
-        Set(selectedTags.map(\.id))
+private struct SelectTagFetchFailurePreview: View {
+    @State
+    private var selectedTags: [Tag]
+    let viewModel: SelectTagViewModel
+
+    init(selectedTag: Tag, viewModel: SelectTagViewModel) {
+        _selectedTags = State(initialValue: [selectedTag])
+        self.viewModel = viewModel
     }
+
+    var body: some View {
+        VStack {
+            SelectTagView(selectedTags: $selectedTags, viewModel: viewModel)
+            Text("Selected: \(selectedTags.map(\.title).joined(separator: ", "))")
+        }
+    }
+}
+
+@MainActor
+private func makeSelectTagFetchFailurePreview() -> AnyView {
+    do {
+        let container = try ModelContainer(
+            for: Memo.self,
+            Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let repository = TagRepository(modelContext: container.mainContext)
+        let tag = Tag(title: "Sample Tag", color: "#FF0000")
+        try repository.add(tag)
+        try repository.add(Tag(title: "Another Tag", color: "#00FF00"))
+
+        var shouldFail = true
+        let viewModel = SelectTagViewModel(
+            tagRepository: repository,
+            userDefaultsRepository: UserDefaultsRepository(),
+            fetchTagsHandler: {
+                if shouldFail {
+                    shouldFail = false
+                    throw NSError(
+                        domain: "Preview",
+                        code: 1,
+                        userInfo: [
+                            NSLocalizedDescriptionKey: "Simulated tag fetch failure"
+                        ]
+                    )
+                }
+                return try repository.tags()
+            }
+        )
+
+        return AnyView(
+            SelectTagFetchFailurePreview(selectedTag: tag, viewModel: viewModel)
+                .modelContainer(container)
+        )
+    }
+    catch {
+        return AnyView(
+            Text("Preview setup failed: \(error.localizedDescription)")
+        )
+    }
+}
+
+#Preview("Tag fetch failure") {
+    makeSelectTagFetchFailurePreview()
 }

@@ -11,17 +11,24 @@ import SwiftData
 @Observable
 @MainActor
 final class SelectTagViewModel {
+    typealias FetchTagsHandler = () throws -> [Tag]
+
     private(set) var tags: [Tag]
+    private(set) var fetchTagsErrorMessage: String?
     private let tagRepository: TagRepository?
     private let userDefaultsRepository: UserDefaultsRepository
+    private let fetchTagsHandler: FetchTagsHandler
 
     init(
         tagRepository: TagRepository,
-        userDefaultsRepository: UserDefaultsRepository
+        userDefaultsRepository: UserDefaultsRepository,
+        fetchTagsHandler: FetchTagsHandler? = nil
     ) {
         self.tagRepository = tagRepository
         self.userDefaultsRepository = userDefaultsRepository
-        self.tags = (try? tagRepository.tags()) ?? []
+        self.fetchTagsHandler = fetchTagsHandler ?? { try tagRepository.tags() }
+        self.tags = []
+        retryFetchTags()
     }
 
     // For tests / previews
@@ -31,7 +38,22 @@ final class SelectTagViewModel {
     ) {
         self.tagRepository = nil
         self.userDefaultsRepository = userDefaultsRepository
+        self.fetchTagsHandler = { tags }
         self.tags = tags
+    }
+
+    func retryFetchTags() {
+        do {
+            tags = try fetchTagsHandler()
+            fetchTagsErrorMessage = nil
+        }
+        catch {
+            fetchTagsErrorMessage = error.localizedDescription
+        }
+    }
+
+    func canSave(selection: Set<UUID>, selectedTags: [Tag]) -> Bool {
+        fetchTagsErrorMessage == nil && selection != selectedIDs(from: selectedTags)
     }
 
     var titleLineLimit: Int {
