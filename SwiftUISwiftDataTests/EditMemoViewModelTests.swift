@@ -13,6 +13,81 @@ import Testing
 
 @MainActor
 struct EditMemoViewModelTests {
+    // MARK: - Tag Fetch
+
+    @Test
+    func fetchTags_failureAndRetry_preservesEditingState() throws {
+        struct SimulatedFetchError: LocalizedError {
+            var errorDescription: String? { "Simulated tag fetch failure" }
+        }
+
+        var shouldFail = true
+        var fetchedTags: [Tag] = []
+        let dependency = try Dependency(existingMemo: true, existingTags: 1) {
+            if shouldFail {
+                throw SimulatedFetchError()
+            }
+            return fetchedTags
+        }
+        defer { dependency.removeUserDefaults() }
+
+        let tag = try #require(dependency.tagRepository.tags().first)
+        let sut = dependency.sut
+        sut.title = "Edited title"
+        sut.content = "Edited content"
+        sut.selectedTags = [tag]
+
+        #expect(sut.fetchTagsErrorMessage == "Simulated tag fetch failure")
+        #expect(sut.tags.isEmpty)
+        #expect(!sut.canOpenTagSelector)
+        #expect(sut.canSave)
+
+        sut.retryFetchTags()
+        #expect(sut.fetchTagsErrorMessage == "Simulated tag fetch failure")
+
+        shouldFail = false
+        fetchedTags = [tag]
+        sut.retryFetchTags()
+
+        #expect(sut.fetchTagsErrorMessage == nil)
+        #expect(sut.tags.map(\.id) == [tag.id])
+        #expect(sut.canOpenTagSelector)
+        #expect(sut.title == "Edited title")
+        #expect(sut.content == "Edited content")
+        #expect(sut.selectedTags.map(\.id) == [tag.id])
+
+        shouldFail = true
+        sut.retryFetchTags()
+        #expect(sut.fetchTagsErrorMessage == "Simulated tag fetch failure")
+        #expect(sut.tags.map(\.id) == [tag.id])
+        #expect(!sut.canOpenTagSelector)
+        #expect(sut.selectedTags.map(\.id) == [tag.id])
+
+        sut.save()
+        let savedMemo = try #require(dependency.memoRepository.memos().first)
+        #expect(savedMemo.title == "Edited title")
+        #expect(savedMemo.content == "Edited content")
+        #expect(savedMemo.tags.map(\.id) == [tag.id])
+
+        shouldFail = false
+        fetchedTags = []
+        sut.retryFetchTags()
+        #expect(sut.fetchTagsErrorMessage == nil)
+        #expect(sut.tags.isEmpty)
+        #expect(!sut.canOpenTagSelector)
+        #expect(sut.selectedTags.map(\.id) == [tag.id])
+    }
+
+    @Test
+    func fetchTags_emptyResult_isNotAnError() throws {
+        let dependency = try Dependency()
+        defer { dependency.removeUserDefaults() }
+
+        #expect(dependency.sut.tags.isEmpty)
+        #expect(dependency.sut.fetchTagsErrorMessage == nil)
+        #expect(!dependency.sut.canOpenTagSelector)
+    }
+
     // MARK: - Save
 
     @Test
@@ -465,7 +540,8 @@ extension EditMemoViewModelTests {
         @MainActor
         init(
             existingMemo: Bool = false,
-            existingTags: Int = 0
+            existingTags: Int = 0,
+            fetchTagsHandler: EditMemoViewModel.FetchTagsHandler? = nil
         ) throws {
             let support = TestDependencySupport()
             self.support = support
@@ -513,7 +589,8 @@ extension EditMemoViewModelTests {
                 memo: initialMemo,
                 memoRepository: memoRepository,
                 tagRepository: tagRepository,
-                userDefaultsRepository: userDefaultsRepository
+                userDefaultsRepository: userDefaultsRepository,
+                fetchTagsHandler: fetchTagsHandler
             )
         }
 

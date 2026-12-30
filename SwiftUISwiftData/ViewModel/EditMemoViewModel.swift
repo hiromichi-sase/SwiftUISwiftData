@@ -10,6 +10,8 @@ import SwiftUI
 @MainActor
 @Observable
 final class EditMemoViewModel {
+    typealias FetchTagsHandler = () throws -> [Tag]
+
     enum AlertType: Identifiable, Equatable {
         case close
         case error
@@ -20,6 +22,7 @@ final class EditMemoViewModel {
     private let memoRepository: MemoRepository
     private let tagRepository: TagRepository
     private let userDefaultsRepository: UserDefaultsRepository
+    private let fetchTagsHandler: FetchTagsHandler
 
     private(set) var memo: Memo?
 
@@ -28,6 +31,7 @@ final class EditMemoViewModel {
     var content: String
     var selectedTags: [Tag]
     private(set) var tags: [Tag] = []
+    private(set) var fetchTagsErrorMessage: String?
 
     var showTitleView = false
     var showSelectTagView = false
@@ -39,18 +43,20 @@ final class EditMemoViewModel {
         memo: Memo? = nil,
         memoRepository: MemoRepository,
         tagRepository: TagRepository,
-        userDefaultsRepository: UserDefaultsRepository
+        userDefaultsRepository: UserDefaultsRepository,
+        fetchTagsHandler: FetchTagsHandler? = nil
     ) {
         self.memo = memo
         self.memoRepository = memoRepository
         self.tagRepository = tagRepository
         self.userDefaultsRepository = userDefaultsRepository
+        self.fetchTagsHandler = fetchTagsHandler ?? { try tagRepository.tags() }
 
         self.title = memo?.title ?? ""
         self.titleToStore = memo?.title ?? ""
         self.content = memo?.content ?? ""
         self.selectedTags = memo?.tags ?? []
-        self.tags = (try? tagRepository.tags()) ?? []
+        retryFetchTags()
     }
 
     // MARK: - Derived
@@ -74,10 +80,20 @@ final class EditMemoViewModel {
     }
 
     var canOpenTagSelector: Bool {
-        !showTitleView && !tags.isEmpty
+        !showTitleView && fetchTagsErrorMessage == nil && !tags.isEmpty
     }
 
     // MARK: - Intents
+
+    func retryFetchTags() {
+        do {
+            tags = try fetchTagsHandler()
+            fetchTagsErrorMessage = nil
+        }
+        catch {
+            fetchTagsErrorMessage = error.localizedDescription
+        }
+    }
 
     func onTapClose() {
         currentAlert = memoUpdated ? .close : nil

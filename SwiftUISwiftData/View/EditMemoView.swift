@@ -75,6 +75,20 @@ struct EditMemoView: View {
                     .padding(.bottom, 4)
                 }
 
+                if let message = viewModel.fetchTagsErrorMessage {
+                    VStack(spacing: 4) {
+                        Text("Unable to load tags")
+                            .font(.headline)
+                        Text(message)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                        Button("Retry") {
+                            viewModel.retryFetchTags()
+                        }
+                    }
+                }
+
                 contentView
 
                 if viewModel.getShowInfo(), !viewModel.showTitleView {
@@ -229,4 +243,56 @@ struct EditMemoView: View {
         order: .zero
     )
     EditMemoView(memo: memo)
+}
+
+@MainActor
+private func makeEditMemoTagFetchFailurePreview() -> AnyView {
+    do {
+        let container = try ModelContainer(
+            for: Memo.self,
+            Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let memoRepository = MemoRepository(modelContext: container.mainContext)
+        let tagRepository = TagRepository(modelContext: container.mainContext)
+        let tag = Tag(title: "Sample Tag", color: "#FF0000")
+        try tagRepository.add(tag)
+        let memo = Memo(title: "Sample Memo", content: "Sample Content")
+        try memoRepository.add(memo, tags: [tag])
+
+        var shouldFail = true
+        let viewModel = EditMemoViewModel(
+            memo: memo,
+            memoRepository: memoRepository,
+            tagRepository: tagRepository,
+            userDefaultsRepository: UserDefaultsRepository(),
+            fetchTagsHandler: {
+                if shouldFail {
+                    shouldFail = false
+                    throw NSError(
+                        domain: "Preview",
+                        code: 1,
+                        userInfo: [
+                            NSLocalizedDescriptionKey: "Simulated tag fetch failure"
+                        ]
+                    )
+                }
+                return try tagRepository.tags()
+            }
+        )
+
+        return AnyView(
+            EditMemoView(viewModel: viewModel)
+                .modelContainer(container)
+        )
+    }
+    catch {
+        return AnyView(
+            Text("Preview setup failed: \(error.localizedDescription)")
+        )
+    }
+}
+
+#Preview("Tag fetch failure") {
+    makeEditMemoTagFetchFailurePreview()
 }
