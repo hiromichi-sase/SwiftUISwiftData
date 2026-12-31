@@ -18,21 +18,6 @@ struct TagsView: View {
     @Binding
     private var selectedTag: Tag?
 
-    /// 通常の依存関係を使用してビューを生成する。
-    init(
-        editMode: Binding<EditMode>,
-        selectedTag: Binding<Tag?>
-    ) {
-        self.init(
-            editMode: editMode,
-            selectedTag: selectedTag,
-            tagRepository: TagRepository(
-                modelContext: ModelContainerManager.shared.modelContainer.mainContext
-            ),
-            userDefaultsRepository: UserDefaultsRepository()
-        )
-    }
-
     /// 外部から Repository を注入してビューを生成する。
     init(
         editMode: Binding<EditMode>,

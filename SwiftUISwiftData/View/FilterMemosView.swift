@@ -37,25 +37,6 @@ struct FilterMemosView: View {
     @State
     private var path = NavigationPath()
 
-    /// 通常の依存関係を使用してビューを生成する。
-    init(
-        isFiltering: Binding<Bool>,
-        title: Binding<String>,
-        tagsForFiltering: Binding<[Tag]>,
-        selectedMemo: Binding<Memo?>
-    ) {
-        self.init(
-            isFiltering: isFiltering,
-            title: title,
-            tagsForFiltering: tagsForFiltering,
-            selectedMemo: selectedMemo,
-            tagRepository: TagRepository(
-                modelContext: ModelContainerManager.shared.modelContainer.mainContext
-            ),
-            userDefaultsRepository: UserDefaultsRepository()
-        )
-    }
-
     /// 外部から Repository を注入してビューを生成する。
     init(
         isFiltering: Binding<Bool>,
@@ -240,12 +221,20 @@ struct FilterMemosView: View {
 }
 
 #Preview {
-    FilterMemosView(
-        isFiltering: .constant(false),
-        title: .constant(""),
-        tagsForFiltering: .constant([]),
-        selectedMemo: .constant(nil)
-    )
+    switch ModelContainerManager(isStoredInMemoryOnly: true).state {
+        case .ready(let container):
+            FilterMemosView(
+                isFiltering: .constant(false),
+                title: .constant(""),
+                tagsForFiltering: .constant([]),
+                selectedMemo: .constant(nil),
+                tagRepository: TagRepository(modelContext: container.mainContext),
+                userDefaultsRepository: UserDefaultsRepository()
+            )
+            .modelContainer(container)
+        case .failed(let error):
+            Text("Preview setup failed: \(error.localizedDescription)")
+    }
 }
 
 @MainActor

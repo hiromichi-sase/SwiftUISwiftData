@@ -23,20 +23,6 @@ struct EditMemoView: View {
     @State
     private var path = NavigationPath()
 
-    /// 通常の依存関係を使用してビューを生成する。
-    ///
-    /// - Parameter memo: 編集するメモ。nil の場合は新規作成。
-    init(memo: Memo? = nil) {
-        let modelContext = ModelContainerManager.shared.modelContainer.mainContext
-
-        self.init(
-            memo: memo,
-            memoRepository: MemoRepository(modelContext: modelContext),
-            tagRepository: TagRepository(modelContext: modelContext),
-            userDefaultsRepository: UserDefaultsRepository()
-        )
-    }
-
     /// 外部から Repository を注入してビューを生成する。
     init(
         memo: Memo? = nil,
@@ -242,7 +228,18 @@ struct EditMemoView: View {
         updatedAt: Date(),
         order: .zero
     )
-    EditMemoView(memo: memo)
+    switch ModelContainerManager(isStoredInMemoryOnly: true).state {
+        case .ready(let container):
+            EditMemoView(
+                memo: memo,
+                memoRepository: MemoRepository(modelContext: container.mainContext),
+                tagRepository: TagRepository(modelContext: container.mainContext),
+                userDefaultsRepository: UserDefaultsRepository()
+            )
+            .modelContainer(container)
+        case .failed(let error):
+            Text("Preview setup failed: \(error.localizedDescription)")
+    }
 }
 
 @MainActor

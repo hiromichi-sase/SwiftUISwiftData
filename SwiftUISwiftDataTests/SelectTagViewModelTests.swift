@@ -222,11 +222,8 @@ extension SelectTagViewModelTests {
             self.support = support
             userDefaultsRepository = support.userDefaultsRepository
 
-            let modelContainerManager = ModelContainerManager(isStoredInMemoryOnly: true)
-            let tagRepository = TagRepository(modelContext: modelContainerManager.modelContainer.mainContext)
-
             testTarget = .init(
-                tagRepository: tagRepository,
+                tags: [],
                 userDefaultsRepository: userDefaultsRepository
             )
         }

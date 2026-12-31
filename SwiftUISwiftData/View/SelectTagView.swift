@@ -29,17 +29,6 @@ struct SelectTagView: View {
     @State
     private var path = NavigationPath()
 
-    /// 通常の依存関係を使用してビューを生成する。
-    init(selectedTags: Binding<[Tag]>) {
-        self.init(
-            selectedTags: selectedTags,
-            tagRepository: TagRepository(
-                modelContext: ModelContainerManager.shared.modelContainer.mainContext
-            ),
-            userDefaultsRepository: UserDefaultsRepository()
-        )
-    }
-
     /// 外部から Repository を注入してビューを生成する。
     init(
         selectedTags: Binding<[Tag]>,

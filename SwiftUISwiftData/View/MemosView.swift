@@ -40,22 +40,6 @@ struct MemosView: View {
     init(
         editMode: Binding<EditMode>,
         selectedMemo: Binding<Memo?>,
-        showingAddMemo: Binding<Bool>
-    ) {
-        self.init(
-            editMode: editMode,
-            selectedMemo: selectedMemo,
-            showingAddMemo: showingAddMemo,
-            memoRepository: MemoRepository(
-                modelContext: ModelContainerManager.shared.modelContainer.mainContext
-            ),
-            userDefaultsRepository: UserDefaultsRepository()
-        )
-    }
-
-    init(
-        editMode: Binding<EditMode>,
-        selectedMemo: Binding<Memo?>,
         showingAddMemo: Binding<Bool>,
         memoRepository: MemoRepository,
         userDefaultsRepository: UserDefaultsRepository

@@ -31,13 +31,11 @@ enum MemoMigrationPlan: SchemaMigrationPlan {
         toVersion: MemoSchemaV2.self,
         willMigrate: nil
     ) { context in
-        runMigration("Could not migrate mem fromos v1 to v2", context: context) {
-            let memos = try context.fetch(FetchDescriptor<MemoSchemaV2.Memo>())
-            for memo in memos {
-                memo.protected = false
-            }
-            try context.save()
+        let memos = try context.fetch(FetchDescriptor<MemoSchemaV2.Memo>())
+        for memo in memos {
+            memo.protected = false
         }
+        try context.save()
     }
 
     static let migrateV2toV3 = MigrationStage.custom(
@@ -45,29 +43,14 @@ enum MemoMigrationPlan: SchemaMigrationPlan {
         toVersion: MemoSchemaV3.self,
         willMigrate: nil
     ) { context in
-        runMigration("Could not migrate memos from v2 to v3", context: context) {
-            let memos = try context.fetch(FetchDescriptor<MemoSchemaV3.Memo>())
-            for memo in memos {
-                memo.tags = []
-            }
-            let tags = try context.fetch(FetchDescriptor<MemoSchemaV3.Tag>())
-            for tag in tags {
-                tag.memos = []
-            }
-            try context.save()
+        let memos = try context.fetch(FetchDescriptor<MemoSchemaV3.Memo>())
+        for memo in memos {
+            memo.tags = []
         }
-    }
-
-    private static func runMigration(
-        _ message: String,
-        context: ModelContext,
-        _ operation: () throws -> Void
-    ) {
-        do {
-            try operation()
+        let tags = try context.fetch(FetchDescriptor<MemoSchemaV3.Tag>())
+        for tag in tags {
+            tag.memos = []
         }
-        catch {
-            fatalError("\(message): \(error)")
-        }
+        try context.save()
     }
 }

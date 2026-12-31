@@ -25,19 +25,6 @@ struct EditTagView: View {
     @State
     private var path = NavigationPath()
 
-    /// 通常の依存関係を使用してビューを生成する。
-    ///
-    /// - Parameter tag: 編集するタグ。nil の場合は新規作成。
-    init(tag: Tag? = nil) {
-        self.init(
-            tag: tag,
-            tagRepository: TagRepository(
-                modelContext: ModelContainerManager.shared.modelContainer.mainContext
-            ),
-            userDefaultsRepository: UserDefaultsRepository()
-        )
-    }
-
     /// 外部から Repository を注入してビューを生成する。
     init(
         tag: Tag? = nil,
@@ -168,5 +155,15 @@ struct EditTagView: View {
         order: .zero
     )
 
-    EditTagView(tag: tag)
+    switch ModelContainerManager(isStoredInMemoryOnly: true).state {
+        case .ready(let container):
+            EditTagView(
+                tag: tag,
+                tagRepository: TagRepository(modelContext: container.mainContext),
+                userDefaultsRepository: UserDefaultsRepository()
+            )
+            .modelContainer(container)
+        case .failed(let error):
+            Text("Preview setup failed: \(error.localizedDescription)")
+    }
 }

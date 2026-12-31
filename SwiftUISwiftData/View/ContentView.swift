@@ -38,9 +38,9 @@ struct ContentView: View {
     private var dependencies: Dependencies
 
     /// 通常の依存関係を使用してビューを生成する。
-    init() {
+    init(modelContext: ModelContext) {
         self.init(
-            modelContext: ModelContainerManager.shared.modelContainer.mainContext,
+            modelContext: modelContext,
             userDefaultsRepository: UserDefaultsRepository(),
             suiteName: nil,
             viewModel: ContentViewModel()
@@ -169,5 +169,11 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView()
+    switch ModelContainerManager(isStoredInMemoryOnly: true).state {
+        case .ready(let container):
+            ContentView(modelContext: container.mainContext)
+                .modelContainer(container)
+        case .failed(let error):
+            Text("Preview setup failed: \(error.localizedDescription)")
+    }
 }
