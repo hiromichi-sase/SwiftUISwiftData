@@ -82,20 +82,12 @@ final class TagRepository {
 
     /// 変更を保存し、失敗した場合はコンテキストを元に戻す。
     private func performChanges(_ changes: () throws -> Void) throws {
-        // rollback() はコンテキスト内の未保存変更をすべて取り消す。
-        // 別の未保存変更を誤って取り消さないよう、処理前に確認する。
-        guard !modelContext.hasChanges else {
-            throw RepositoryError.pendingChanges
-        }
-
-        do {
-            try changes()
-            try saveHandler(modelContext)
-        }
-        catch {
-            modelContext.rollback()
-            throw error
-        }
+        try ModelContextChanges.perform(
+            in: modelContext,
+            pendingChangesError: RepositoryError.pendingChanges,
+            save: saveHandler,
+            changes: changes
+        )
     }
 
     private func reorder() throws {
