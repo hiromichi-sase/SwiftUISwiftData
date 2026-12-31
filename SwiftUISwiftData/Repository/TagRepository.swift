@@ -8,6 +8,10 @@
 import Foundation
 import SwiftData
 
+/// タグを表示順に管理し、変更を保存する。
+///
+/// 変更操作はコンテキストに未保存変更がある場合は実行せず、
+/// 変更または保存に失敗した場合はロールバックする。
 final class TagRepository {
     enum RepositoryError: LocalizedError {
         case pendingChanges
@@ -57,6 +61,7 @@ final class TagRepository {
         }
     }
 
+    /// タイトル、色と更新日時を保存する。
     func update(_ tag: Tag, title: String, color: String) throws {
         try performChanges {
             tag.title = title
@@ -65,6 +70,7 @@ final class TagRepository {
         }
     }
 
+    /// タグを削除し、残りの表示順を振り直して保存する。
     func delete(_ tags: [Tag]) throws {
         try performChanges {
             for tag in tags {
@@ -74,6 +80,9 @@ final class TagRepository {
         }
     }
 
+    /// 表示順のインデックスを指定して移動し、順序を保存する。
+    ///
+    /// `destination` は移動前の一覧における挿入位置。
     func moveTag(from source: [Int], to destination: Int) throws {
         try performChanges {
             var ordered = try tags()

@@ -30,6 +30,9 @@ struct MemoRowText: View {
             .lineSpacing(CGFloat(titleLineSpacing))
     }
 
+    /// タイトル内の検索キーワードを大文字・小文字を区別せずに強調する。
+    ///
+    /// 一致する各範囲に太字と背景色を設定する。
     private var attributedTitle: AttributedString {
         var attributedTitle = AttributedString(memo.title)
 

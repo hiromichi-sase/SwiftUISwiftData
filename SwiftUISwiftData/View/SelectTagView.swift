@@ -121,6 +121,7 @@ struct SelectTagView: View {
         )
     }
 
+    /// 初回表示時だけ既存タグから選択を初期化し、再表示時の編集中の選択を保つ。
     private func setupOnAppear() {
         if !didInitializeSelection {
             selection = viewModel.selectedIDs(from: selectedTags)

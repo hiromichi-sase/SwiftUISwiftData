@@ -34,6 +34,9 @@ extension Color {
         return ((((components.red * 299) + (components.green * 587) + (components.blue * 114)) / 1000) < 125) ? .white : .black
     }
 
+    /// 色とカラースキームの組み合わせから枠線が必要か判定する。
+    ///
+    /// ライトモードでは適切な文字色が黒、ダークモードでは白の場合に枠線を付ける。
     func needsBorder(colorScheme: ColorScheme) -> Bool {
         if colorScheme == .light, appropriateTextColor == .black {
             true

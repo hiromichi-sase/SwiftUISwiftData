@@ -101,6 +101,9 @@ struct TagsView: View {
         }
     }
 
+    /// 取得失敗時は選択を解除し、それ以外は一覧変更を選択に反映する。
+    ///
+    /// スクロール対象があればアニメーションなしで中央に表示する。
     private func handleTagsChanged(
         oldTags: [Tag],
         newTags: [Tag]

@@ -65,6 +65,9 @@ final class EditMemoViewModel {
         title
     }
 
+    /// 新規メモでは入力の有無、既存メモではタイトル・本文・タグの変更を判定する。
+    ///
+    /// タグは表示順で比較する。
     var memoUpdated: Bool {
         guard let memo else {
             return !title.isEmpty || !content.isEmpty || !selectedTags.isEmpty
@@ -75,10 +78,12 @@ final class EditMemoViewModel {
             || memo.tags.sortedByOrder != selectedTags.sortedByOrder
     }
 
+    /// 変更があり、タイトルの編集画面を開いていない場合に保存できる。
     var canSave: Bool {
         memoUpdated && !showTitleView
     }
 
+    /// タイトルの編集中、タグ取得失敗時、またはタグがない場合はタグ選択を開かない。
     var canOpenTagSelector: Bool {
         !showTitleView && fetchTagsErrorMessage == nil && !tags.isEmpty
     }

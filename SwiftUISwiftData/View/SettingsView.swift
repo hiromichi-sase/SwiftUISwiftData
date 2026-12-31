@@ -212,6 +212,10 @@ struct SettingsView: View {
         }
     }
 
+    /// タグの既定色の編集値とカラーピッカーを連携する。
+    ///
+    /// 編集値を色に変換できない場合は代替色を表示する。
+    /// 選択色を文字列に変換できない場合は編集値を変更せず、トーストで知らせる。
     private var defaultTagColorBinding: Binding<Color> {
         Binding(
             get: {

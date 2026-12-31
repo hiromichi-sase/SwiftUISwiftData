@@ -140,6 +140,9 @@ final class TagsViewModel {
         currentAlert = nil
     }
 
+    /// 編集中は一覧の選択、それ以外は削除確認中のタグを削除する。
+    ///
+    /// 成功時は削除対象の詳細選択を解除して一覧を再取得し、失敗時はエラーを表示する。
     func confirmDelete(editMode: EditMode, selectedTag: inout Tag?) {
         let targets: [Tag]
         if editMode.isEditing {
@@ -174,6 +177,7 @@ final class TagsViewModel {
         }
     }
 
+    /// 順序の保存に成功した場合は一覧を再取得し、失敗時はエラーを表示する。
     func moveTag(from source: IndexSet, to destination: Int) {
         do {
             try tagRepository.moveTag(

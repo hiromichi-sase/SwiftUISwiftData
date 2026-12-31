@@ -8,6 +8,9 @@
 import SwiftUI
 
 struct InfoText {
+    /// 本文の文字数と行数を表示し、選択範囲があればその文字数と行数も表示する。
+    ///
+    /// 空の本文では行数を表示しない。
     static func countView(content: String, textSelection: TextSelection? = nil) -> some View {
         HStack(spacing: .zero) {
             info("Content: \(content.count.nounText(for: .character))")
@@ -27,6 +30,7 @@ struct InfoText {
         }
     }
 
+    /// 複数範囲の選択は連結して集計し、未対応の選択形式では nil を返す。
     private static func selectedText(text: String, selection: TextSelection) -> String? {
         switch selection.indices {
             case .selection(let range):

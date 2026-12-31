@@ -158,6 +158,7 @@ final class MemosViewModel {
         }
     }
 
+    /// フィルター条件と表示結果を初期状態に戻す。
     func clearFilter() {
         // didSet で applyFilter が走るため、最後に query をクリア。
         filterTags = []
@@ -175,7 +176,7 @@ final class MemosViewModel {
         filteredMemos = memos
     }
 
-    // Backward-compatible helper
+    /// フィルター条件を設定し、適用後のメモを返す後方互換用のヘルパー。
     func filteredMemos(by keywords: String, and tags: [Tag]) -> [Memo] {
         filterTags = tags
         filterQuery = keywords
@@ -204,6 +205,7 @@ final class MemosViewModel {
 
     // MARK: - List State
 
+    /// 編集中はフィルター結果ではなく全メモを表示する。
     func displayedMemos(editMode: EditMode) -> [Memo] {
         editMode.isEditing ? memos : filteredMemos
     }
@@ -289,6 +291,9 @@ final class MemosViewModel {
 
     // MARK: - Repository Operations
 
+    /// 複製元を記録して複製し、一覧更新時に現在の選択を維持する。
+    ///
+    /// 複製に失敗した場合は記録を破棄する。
     func duplicate(_ memo: Memo) throws {
         memoDuplicateSource = memo
 
@@ -305,6 +310,9 @@ final class MemosViewModel {
         try memoRepository.delete(memos)
     }
 
+    /// 移動元と移動先の範囲を検証してから順序を保存する。
+    ///
+    /// 一覧または移動元が空の場合は何もしない。
     func moveMemo(from source: [Int], to destination: Int) throws {
         let count = memos.count
         guard count > 0 else { return }
@@ -341,6 +349,9 @@ final class MemosViewModel {
         }
     }
 
+    /// 削除成功時は一覧の選択を解除し、削除対象が詳細選択中ならその選択も解除する。
+    ///
+    /// 失敗時は現在の詳細選択を維持してエラーを返す。
     func onDeleteMemos(
         _ memosToDelete: [Memo],
         currentSelectedMemo: Memo?

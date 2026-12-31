@@ -137,6 +137,9 @@ private struct WrappingLayout: Layout {
         }
     }
 
+    /// 間隔を含む幅が制約を超える前に折り返し、各行の高さを最大項目高にする。
+    ///
+    /// 幅を超える単独の項目も、そのまま一行に配置する。
     private func rows(for subviews: Subviews, maxWidth: CGFloat) -> [Row] {
         guard !subviews.isEmpty else {
             return []

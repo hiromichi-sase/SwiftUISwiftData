@@ -46,6 +46,9 @@ extension MemosView {
         apply(result)
     }
 
+    /// 操作結果をトーストまたはアラートに反映する。
+    ///
+    /// エラーメッセージがない場合は既定のメッセージを使う。
     private func apply(_ result: MemosViewModel.ActionResult) {
         switch result {
             case .none:

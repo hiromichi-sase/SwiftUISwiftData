@@ -78,10 +78,12 @@ final class EditTagViewModel {
         title != initialTitle || colorString != initialColor
     }
 
+    /// 保存中でなく、空白のみでないタイトルと未保存の変更がある場合に保存できる。
     var canSave: Bool {
         !isSaving && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && isTagUpdated
     }
 
+    /// 未保存の変更があれば確認を表示し、なければ画面を閉じる。
     func onTapClose() {
         if isTagUpdated {
             currentAlert = .close
@@ -95,6 +97,9 @@ final class EditTagViewModel {
         shouldDismiss = true
     }
 
+    /// タグを新規作成または更新し、成功時に変更判定の基準を更新する。
+    ///
+    /// 保存できない状態では何もせず、失敗時は編集値を保持してエラーを表示する。
     func saveTag() {
         guard canSave else { return }
 

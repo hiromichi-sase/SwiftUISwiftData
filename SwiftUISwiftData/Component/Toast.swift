@@ -64,6 +64,7 @@ struct Toast: ViewModifier {
             }
     }
 
+    /// 既存の消去予約を取り消し、メッセージが空でなければ新たに予約する。
     private func scheduleAutoDismissIfNeeded(for newValue: String) {
         cancelDismissTask()
         guard !newValue.isEmpty else { return }

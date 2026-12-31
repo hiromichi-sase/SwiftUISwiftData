@@ -8,6 +8,10 @@
 import Foundation
 import SwiftData
 
+/// メモを表示順に管理し、変更を保存する。
+///
+/// 変更操作はコンテキストに未保存変更がある場合は実行せず、
+/// 変更または保存に失敗した場合はロールバックする。
 final class MemoRepository {
     enum RepositoryError: LocalizedError {
         case pendingChanges
@@ -40,6 +44,7 @@ final class MemoRepository {
         self.saveHandler = saveHandler
     }
 
+    /// メモを保存された表示順で取得する。
     @MainActor
     func memos() throws -> [Memo] {
         try modelContext.fetch(descriptor)
@@ -66,6 +71,7 @@ final class MemoRepository {
         }
     }
 
+    /// タイトル、本文、タグと更新日時を保存する。
     func update(
         _ memo: Memo,
         title: String,
@@ -108,6 +114,7 @@ final class MemoRepository {
         }
     }
 
+    /// メモを削除し、残りの表示順を振り直して保存する。
     func delete(_ memos: [Memo]) throws {
         try performChanges {
             for memo in memos {
@@ -117,6 +124,9 @@ final class MemoRepository {
         }
     }
 
+    /// 表示順のインデックスを指定して移動し、順序を保存する。
+    ///
+    /// `destination` は移動前の一覧における挿入位置。
     func moveMemo(from source: [Int], to destination: Int) throws {
         try performChanges {
             var ordered = try memos()
@@ -125,6 +135,9 @@ final class MemoRepository {
         }
     }
 
+    /// 指定したメモを保護状態にして保存する。
+    ///
+    /// 認証は呼び出し側で行う。
     func protect(_ memos: [Memo]) throws {
         try performChanges {
             for memo in memos {
@@ -133,6 +146,9 @@ final class MemoRepository {
         }
     }
 
+    /// 指定したメモの保護を解除して保存する。
+    ///
+    /// 認証は呼び出し側で行う。
     func unprotect(_ memos: [Memo]) throws {
         try performChanges {
             for memo in memos {
