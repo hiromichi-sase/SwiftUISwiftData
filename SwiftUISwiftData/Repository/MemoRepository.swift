@@ -145,18 +145,12 @@ final class MemoRepository {
 
     /// 保存に失敗した場合、今回の変更をロールバックする。
     private func performChanges(_ changes: () throws -> Void) throws {
-        guard !modelContext.hasChanges else {
-            throw RepositoryError.pendingChanges
-        }
-
-        do {
-            try changes()
-            try saveHandler(modelContext)
-        }
-        catch {
-            modelContext.rollback()
-            throw error
-        }
+        try ModelContextChanges.perform(
+            in: modelContext,
+            pendingChangesError: RepositoryError.pendingChanges,
+            save: saveHandler,
+            changes: changes
+        )
     }
 
     private func reorder() throws {
