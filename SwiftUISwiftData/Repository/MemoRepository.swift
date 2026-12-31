@@ -120,10 +120,7 @@ final class MemoRepository {
         try performChanges {
             var ordered = try memos()
             ordered.move(fromOffsets: source, toOffset: destination)
-
-            for (index, memo) in ordered.enumerated() {
-                memo.order = index + 1
-            }
+            assignOrder(for: ordered)
         }
     }
 
@@ -154,7 +151,11 @@ final class MemoRepository {
     }
 
     private func reorder() throws {
-        for (index, memo) in try memos().enumerated() {
+        assignOrder(for: try memos())
+    }
+
+    private func assignOrder(for memos: [Memo]) {
+        for (index, memo) in memos.enumerated() {
             memo.order = index + 1
         }
     }

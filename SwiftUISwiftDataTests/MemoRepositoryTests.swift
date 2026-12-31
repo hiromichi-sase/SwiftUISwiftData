@@ -3,6 +3,7 @@
 //  SwiftUISwiftDataTests
 //
 
+import Foundation
 import SwiftData
 import Testing
 
@@ -32,6 +33,31 @@ struct MemoRepositoryTests {
         #expect(!context.hasChanges)
         let saved = try ModelContext(container).fetch(FetchDescriptor<Memo>())
         #expect(saved.map(\.title) == ["Saved"])
+    }
+
+    @Test
+    func moveAndDelete_saveConsecutiveOrder() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        context.autosaveEnabled = false
+        let repository = MemoRepository(modelContext: context)
+        let first = Memo(title: "First", content: "")
+        let second = Memo(title: "Second", content: "")
+        let third = Memo(title: "Third", content: "")
+        try repository.add(first)
+        try repository.add(second)
+        try repository.add(third)
+
+        let descriptor = FetchDescriptor<Memo>(sortBy: [SortDescriptor(\.order)])
+        try repository.moveMemo(from: [2], to: 0)
+        let moved = try ModelContext(container).fetch(descriptor)
+        #expect(moved.map(\.title) == ["Third", "First", "Second"])
+        #expect(moved.map(\.order) == [1, 2, 3])
+
+        try repository.delete([first])
+        let remaining = try ModelContext(container).fetch(descriptor)
+        #expect(remaining.map(\.title) == ["Third", "Second"])
+        #expect(remaining.map(\.order) == [1, 2])
     }
 
     @Test
