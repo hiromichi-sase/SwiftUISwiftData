@@ -80,7 +80,11 @@ struct EditTagView: View {
                         }
                     }
                     .onChange(of: color) {
-                        viewModel.colorString = color.hexString()
+                        guard let colorString = color.hexString() else {
+                            viewModel.toastMessage = "Unable to use the selected color."
+                            return
+                        }
+                        viewModel.colorString = colorString
                     }
                     .frame(width: 170)
 
@@ -158,7 +162,7 @@ struct EditTagView: View {
 #Preview {
     let tag = Tag(
         title: "Sample Title",
-        color: "#000000",
+        color: "hoge",
         createdAt: Date(),
         updatedAt: Date(),
         order: .zero

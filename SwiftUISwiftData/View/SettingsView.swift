@@ -218,7 +218,11 @@ struct SettingsView: View {
                 viewModel.draft.defaultTagColor.color() ?? .invalidTagColorFallback
             },
             set: { color in
-                viewModel.draft.defaultTagColor = color.hexString()
+                guard let colorString = color.hexString() else {
+                    toastMessage = "Unable to use the selected color."
+                    return
+                }
+                viewModel.draft.defaultTagColor = colorString
             }
         )
     }
