@@ -35,7 +35,8 @@ struct InfoText {
                 let selected = rangeSet.ranges.map { String(text[$0]) }.joined()
                 return selected.isEmpty ? nil : selected
             @unknown default:
-                fatalError("Unknown case of textSelection")
+                // 未対応の選択形式では選択情報を表示しない。
+                return nil
         }
     }
 
