@@ -8,42 +8,34 @@
 import SwiftUI
 
 extension String {
-    func color(colorSpace: String = CGColorSpace.sRGB as String, alpha: Bool = false) -> Color {
+    /// RGB または RGBA の16進数文字列を色に変換する。
+    ///
+    /// - Parameters:
+    ///   - colorSpace: 変換に使用する RGB 色空間の名前。
+    ///   - alpha: `true` の場合、末尾の２桁をアルファ値として扱う。
+    /// - Returns: 変換された色。不正な文字列や色空間の場合は `nil`。
+    func color(colorSpace: String = CGColorSpace.sRGB as String, alpha: Bool = false) -> Color? {
         let digit = alpha ? 8 : 6
-        let pattern = "^#?[0-9a-fA-F]{\(digit)}$"
+        let pattern = "^#?[0-9a-fA-F]{\(digit)}\\z"
 
-        guard range(of: pattern, options: .regularExpression) != nil else {
-            fatalError("Failed to match pattern")
+        guard range(of: pattern, options: .regularExpression) != nil, let value = UInt32(suffix(digit), radix: 16) else {
+            return nil
+        }
+        guard let colorSpace = CGColorSpace(name: colorSpace as CFString) else {
+            return nil
+        }
+        guard colorSpace.model == .rgb, colorSpace.numberOfComponents == 3 else {
+            return nil
         }
 
-        let hex = String(suffix(digit))
-        let redString = String(hex.prefix(2))
-        let greenString = String(hex.dropFirst(2).prefix(2))
-        let blueString = String(hex.dropFirst(4).prefix(2))
-        let alphaString = alpha ? String(hex.dropFirst(6).prefix(2)) : "FF"
+        let rgb = alpha ? value >> 8 : value
+        let red = CGFloat((rgb >> 16) & 0xFF) / 255.0
+        let green = CGFloat((rgb >> 8) & 0xFF) / 255.0
+        let blue = CGFloat(rgb & 0xFF) / 255.0
+        let opacity = alpha ? CGFloat(value & 0xFF) / 255.0 : 1.0
 
-        guard let intRed = Int(redString, radix: 16) else {
-            fatalError("Failed to get int value of red")
-        }
-        guard let intGreen = Int(greenString, radix: 16) else {
-            fatalError("Failed to get int value of green")
-        }
-        guard let intBlue = Int(blueString, radix: 16) else {
-            fatalError("Failed to get int value of blue")
-        }
-        guard let intAlpha = Int(alphaString, radix: 16) else {
-            fatalError("Failed to get int value of alpha")
-        }
-
-        let red = CGFloat(intRed) / 255.0
-        let green = CGFloat(intGreen) / 255.0
-        let blue = CGFloat(intBlue) / 255.0
-        let alpha = CGFloat(intAlpha) / 255.0
-
-        guard let colorSpace = CGColorSpace(name: colorSpace as CFString),
-            let cgColor = CGColor(colorSpace: colorSpace, components: [red, green, blue, alpha])
-        else {
-            fatalError()
+        guard let cgColor = CGColor(colorSpace: colorSpace, components: [red, green, blue, opacity]) else {
+            return nil
         }
 
         return Color(cgColor: cgColor)

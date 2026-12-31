@@ -22,7 +22,7 @@ struct TagView: View {
     }
 
     private var tagColor: Color {
-        tag.color.color()
+        tag.color.color() ?? .invalidTagColorFallback
     }
 
     private var textColor: Color {

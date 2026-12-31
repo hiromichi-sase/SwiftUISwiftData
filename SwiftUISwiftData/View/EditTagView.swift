@@ -56,7 +56,7 @@ struct EditTagView: View {
     /// 外部で生成した ViewModel を使用する。
     init(viewModel: EditTagViewModel) {
         _viewModel = State(initialValue: viewModel)
-        _color = State(initialValue: viewModel.colorString.color())
+        _color = State(initialValue: viewModel.colorString.color() ?? .invalidTagColorFallback)
     }
 
     var body: some View {
@@ -103,7 +103,7 @@ struct EditTagView: View {
             .padding(.bottom, 8)
             .onAppear {
                 textFieldFocus = true
-                color = viewModel.colorString.color()
+                color = viewModel.colorString.color() ?? .invalidTagColorFallback
             }
             .onChange(of: viewModel.shouldDismiss) {
                 if viewModel.shouldDismiss {

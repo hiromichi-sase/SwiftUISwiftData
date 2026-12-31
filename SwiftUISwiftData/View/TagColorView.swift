@@ -14,7 +14,7 @@ struct TagColorView: View {
     var showColorString: Bool
 
     private var tagColor: Color {
-        colorString.color()
+        colorString.color() ?? .invalidTagColorFallback
     }
 
     private var textColor: Color {

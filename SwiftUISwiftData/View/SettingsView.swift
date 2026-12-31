@@ -215,7 +215,7 @@ struct SettingsView: View {
     private var defaultTagColorBinding: Binding<Color> {
         Binding(
             get: {
-                viewModel.draft.defaultTagColor.color()
+                viewModel.draft.defaultTagColor.color() ?? .invalidTagColorFallback
             },
             set: { color in
                 viewModel.draft.defaultTagColor = color.hexString()

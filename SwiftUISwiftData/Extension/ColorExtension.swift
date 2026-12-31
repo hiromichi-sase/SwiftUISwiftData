@@ -8,6 +8,11 @@
 import SwiftUI
 
 extension Color {
+    /// 不正なタグ色を表示する際の代替色。
+    ///
+    /// 保存済みの文字列は変更しない。
+    static let invalidTagColorFallback = Color(cgColor: CGColor(red: 0, green: 0, blue: 0, alpha: 1))
+
     func hexString(alpha: Bool = false) -> String {
         let components = rgbComponents()
         let alphaInt = alpha ? components.alpha : 1
