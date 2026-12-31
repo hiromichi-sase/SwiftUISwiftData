@@ -85,6 +85,9 @@ final class EditMemoViewModel {
 
     // MARK: - Intents
 
+    /// タグを再取得する。
+    ///
+    /// 失敗時は既存の一覧を保持してエラーを記録する。
     func retryFetchTags() {
         do {
             tags = try fetchTagsHandler()
@@ -123,6 +126,9 @@ final class EditMemoViewModel {
         currentAlert = nil
     }
 
+    /// メモを新規作成または更新する。
+    ///
+    /// 失敗時は編集値を保持する。
     func save() {
         if let memo {
             updateMemo(memo)

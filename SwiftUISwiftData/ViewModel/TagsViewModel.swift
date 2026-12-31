@@ -188,6 +188,9 @@ final class TagsViewModel {
         }
     }
 
+    /// 一覧変更に応じて選択と編集状態を更新する。
+    ///
+    /// 編集中でなければ新規タグを選択し、削除済みの選択は解除する。
     func onTagsChanged(
         oldTags: [Tag],
         newTags: [Tag],
@@ -219,6 +222,7 @@ final class TagsViewModel {
         }
     }
 
+    /// スクロール対象を返し、次回のためにクリアする。
     func consumeScrollTargetID() -> UUID? {
         defer { scrollTargetID = nil }
         return scrollTargetID

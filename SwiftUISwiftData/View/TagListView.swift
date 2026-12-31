@@ -7,6 +7,7 @@
 
 import SwiftUI
 
+/// 項目を幅に合わせて折り返し、表示時と高さの変更時に高さを通知する。
 struct TagListView<Item: Hashable, Content: View>: View {
     private let items: [Item]
     private let horizontalSpacing: CGFloat

@@ -26,10 +26,12 @@ private struct ViewDidLoadModifier: ViewModifier {
 }
 
 extension View {
+    /// このビューの状態が保持されている間、初回表示時に一度だけ処理を実行する。
     func onLoad(perform action: (() -> Void)? = nil) -> some View {
         modifier(ViewDidLoadModifier(perform: action))
     }
 
+    /// 条件が真の場合のみビューに変換を適用する。
     @ViewBuilder
     func `if`<Content: View>(
         _ condition: Bool,

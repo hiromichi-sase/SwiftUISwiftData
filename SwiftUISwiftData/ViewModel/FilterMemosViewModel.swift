@@ -97,6 +97,9 @@ final class FilterMemosViewModel {
 
     // MARK: - Intents
 
+    /// タグを再取得する。
+    ///
+    /// 失敗時は既存の一覧を保持してエラーを記録する。
     func retryFetchTags() {
         do {
             tags = try fetchTagsHandler()
@@ -115,7 +118,7 @@ final class FilterMemosViewModel {
         editingTags = tags
     }
 
-    /// 編集中の条件から適用結果を作成する。
+    /// 編集中の条件から適用結果を作成し、メモの選択を解除する。
     func buildSaveResult() -> FilterApplyResult {
         FilterApplyResult(
             isFiltering: hasFilteringCondition,
@@ -125,7 +128,7 @@ final class FilterMemosViewModel {
         )
     }
 
-    /// フィルターを解除する結果を作成する。
+    /// フィルターとメモの選択を解除する結果を作成する。
     func buildResetResult() -> FilterApplyResult {
         FilterApplyResult(
             isFiltering: false,

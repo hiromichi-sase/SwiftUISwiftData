@@ -8,7 +8,7 @@
 import SwiftData
 import SwiftUI
 
-/// SwiftUISwiftDataApp is the main entry point of the application, responsible for setting up the main window and providing the model container to the views.
+/// メインウィンドウとモデルコンテナを設定するアプリのエントリーポイント。
 @main
 struct SwiftUISwiftDataApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self)

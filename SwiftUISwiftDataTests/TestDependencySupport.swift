@@ -9,6 +9,7 @@ import Foundation
 
 @testable import SwiftUISwiftData
 
+/// テストごとに独立した UserDefaults とリポジトリを用意する。
 struct TestDependencySupport {
     let suiteName: String
     let userDefaults: UserDefaults
@@ -26,6 +27,7 @@ struct TestDependencySupport {
         userDefaultsRepository = .init(userDefaults: userDefaults)
     }
 
+    /// テスト用の永続ドメインを削除する。
     func removeUserDefaults() {
         userDefaults.removePersistentDomain(forName: suiteName)
     }

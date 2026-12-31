@@ -14,6 +14,7 @@ extension Date {
         return formatter
     }()
 
+    /// 曜日、日付、時刻を表示用の文字列にする。
     var dateString: String {
         let weekday = Self.weekdayFormatter.string(from: self)
         let date = formatted(date: .numeric, time: .omitted)

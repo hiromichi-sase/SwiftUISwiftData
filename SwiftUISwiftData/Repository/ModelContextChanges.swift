@@ -6,7 +6,9 @@
 import SwiftData
 
 enum ModelContextChanges {
-    /// 他の未保存変更を巻き戻さないよう、処理前にコンテキストを確認する。
+    /// 未保存変更がない場合に変更を適用して保存する。
+    ///
+    /// 未保存変更がある場合は処理せず、変更または保存に失敗した場合はロールバックする。
     static func perform(
         in context: ModelContext,
         pendingChangesError: any Error,

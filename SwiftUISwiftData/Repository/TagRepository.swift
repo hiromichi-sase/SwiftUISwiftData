@@ -40,10 +40,12 @@ final class TagRepository {
         self.saveHandler = saveHandler
     }
 
+    /// タグを保存された表示順で取得する。
     func tags() throws -> [Tag] {
         try modelContext.fetch(descriptor)
     }
 
+    /// タグを末尾に追加し、表示順を振り直して保存する。
     func add(_ tag: Tag) throws {
         try performChanges {
             let now = Date()

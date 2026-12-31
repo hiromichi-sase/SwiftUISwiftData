@@ -7,27 +7,27 @@
 
 import SwiftUI
 
-/// A SwiftUI wrapper for UITextView that supports multi-line text input and editing.
+/// 複数行のテキストを表示・編集する UITextView のラッパー。
 struct TextView: UIViewRepresentable {
-    /// The text content of the TextView, bound to a SwiftUI state variable.
+    /// 表示・編集するテキスト。
     @Binding
     var text: String
-    /// A flag indicating whether the TextView is editable or read-only.
+    /// テキストを編集できるかどうか。
     var isEditable: Bool
-    /// An optional default text to display when the TextView is empty and not editable.
+    /// テキストが空の場合に表示する文字列。
     var defaultText: String?
     var hasLink: Bool
     var contentFontSize: Float
     var contentLineSpacing: Float
 
-    /// Initializes a new TextView with the specified parameters.
+    /// 表示内容と書式を指定して生成する。
     /// - Parameters:
-    ///   - text: The text content of the TextView, bound to a SwiftUI state variable.
-    ///   - isEditable: A flag indicating whether the TextView is editable or read-only.
-    ///   - defaultText: An optional default text to display when the TextView is empty and not editable.
-    ///   - hasLink: An optional default flag indicating where the TextView has links.
-    ///   - contentFontSize: A value to indicate the font size of the content.
-    ///   - contentLineSpacing: A value to indicate the line spacing of the content.
+    ///   - text: 表示・編集するテキスト。
+    ///   - isEditable: テキストを編集できるかどうか。
+    ///   - defaultText: テキストが空の場合に表示する文字列。
+    ///   - hasLink: リンクなどを検出するかどうか。
+    ///   - contentFontSize: テキストのフォントサイズ。
+    ///   - contentLineSpacing: テキストの行間。
     init(
         text: Binding<String>,
         isEditable: Bool,
@@ -44,15 +44,12 @@ struct TextView: UIViewRepresentable {
         self.contentLineSpacing = contentLineSpacing
     }
 
-    /// Creates a coordinator to manage the communication between the UITextView and SwiftUI.
-    /// - Returns: A Coordinator instance that serves as the delegate for the UITextView.
+    /// UITextView と SwiftUI の状態を連携するコーディネータを生成する。
     func makeCoordinator() -> Coordinator {
         Coordinator($text)
     }
 
-    /// Creates and configures a UITextView instance to be used as the underlying view for the TextView.
-    /// - Parameter context: The context for the UIView.
-    /// - Returns: A UITextView instance.
+    /// UITextView を生成し、表示と編集の設定を適用する。
     func makeUIView(context: Context) -> UITextView {
         let textView = UITextView()
         textView.delegate = context.coordinator
@@ -64,10 +61,7 @@ struct TextView: UIViewRepresentable {
         return textView
     }
 
-    /// Updates the UITextView instance with the latest text content and configuration whenever the SwiftUI state changes.
-    /// - Parameters:
-    ///   - uiView: The UITextView instance to be updated.
-    ///   - context: The context for the UIView.
+    /// 最新のテキストと表示設定を UITextView に反映する。
     func updateUIView(_ uiView: UITextView, context: Context) {
         let newDisplayText = displayText
 
@@ -99,19 +93,17 @@ struct TextView: UIViewRepresentable {
     }
 }
 
-/// A coordinator class that serves as the delegate for the UITextView, allowing it to communicate changes back to SwiftUI.
+/// UITextView の変更を SwiftUI の状態に反映するデリゲート。
 final class Coordinator: NSObject, UITextViewDelegate {
-    /// A binding to the text content of the TextView, allowing it to update the SwiftUI state whenever the text changes.
+    /// 編集内容を反映するバインディング。
     var text: Binding<String>
 
-    /// Initializes a new Coordinator with the specified text binding.
-    /// - Parameter text: A binding to the text content of the TextView.
+    /// テキストのバインディングを指定して生成する。
     init(_ text: Binding<String>) {
         self.text = text
     }
 
-    /// Called whenever the text in the UITextView changes, allowing the Coordinator to update the SwiftUI state with the new text content.
-    /// - Parameter textView: The UITextView instance whose text has changed.
+    /// 編集されたテキストをバインディングに反映する。
     func textViewDidChange(_ textView: UITextView) {
         text.wrappedValue = textView.text
     }

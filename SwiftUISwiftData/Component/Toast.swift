@@ -7,25 +7,21 @@
 
 import SwiftUI
 
-/// A view modifier that displays a toast message at the top of the screen when the message is not empty.
+/// 空でないメッセージを画面上部にトースト表示する修飾子。
 ///
-/// The toast automatically disappears after 2 seconds or when tapped.
+/// トーストは2秒後またはタップ時に消える。
 struct Toast: ViewModifier {
     private static let autoDismissDelayNanoseconds: UInt64 = 2_000_000_000
 
-    /// The message to be displayed in the toast.
+    /// 表示するメッセージ。
     ///
-    /// When this string is empty, the toast will not be shown.
+    /// 空の場合は表示しない。
     @Binding
     var message: String
     @State
     private var dismissTask: Task<Void, Never>?
 
-    /// Defines the content and behavior of the view modifier.
-    ///
-    /// It overlays the toast view at the top of the content when the message is not empty.
-    /// - Parameter content: The original content view to which the toast will be added as an overlay.
-    /// - Returns: A modified view that includes the toast overlay when the message is not empty.
+    /// メッセージが空でなければ、コンテンツの上部にトーストを重ねる。
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .top) {
@@ -47,9 +43,7 @@ struct Toast: ViewModifier {
             .animation(.linear(duration: 1.0), value: message)
     }
 
-    /// A private computed property that defines the view for the toast message.
-    ///
-    /// It displays the message in a styled text view with a background and border. The toast disappears after 2 seconds or when tapped.
+    /// 背景と枠線を付けたトーストの表示内容。
     private var toastView: some View {
         Text(message)
             .multilineTextAlignment(.center)

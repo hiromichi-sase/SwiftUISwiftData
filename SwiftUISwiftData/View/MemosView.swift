@@ -399,6 +399,9 @@ struct MemosView: View {
             )
     }
 
+    /// 一覧の変更を選択に反映し、選択中の行へスクロールする。
+    ///
+    /// 編集中に一覧が空になった場合は編集モードを終了する。
     private func handleMemosChanged(
         oldMemos: [Memo],
         newMemos: [Memo]

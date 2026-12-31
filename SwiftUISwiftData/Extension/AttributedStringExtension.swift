@@ -8,6 +8,9 @@
 import SwiftUI
 
 extension AttributedString {
+    /// 検索文字列に一致する重複しない範囲を順に返す。
+    ///
+    /// 検索文字列が空の場合は空の配列を返す。
     func ranges<T: StringProtocol>(
         of stringToFind: T,
         options: String.CompareOptions = [],

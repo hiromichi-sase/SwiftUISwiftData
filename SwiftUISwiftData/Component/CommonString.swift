@@ -5,7 +5,7 @@
 //  Created by Hiromichi Sase on 2026/06/03.
 //
 
-/// CommonString is a namespace that defines common string values used in the application, such as default titles and content placeholders.
+/// タイトルや本文が空の場合に表示する共通文字列。
 enum CommonString {
     static let noTitle = "(No Title)"
     static let noContent = "(No Content)"

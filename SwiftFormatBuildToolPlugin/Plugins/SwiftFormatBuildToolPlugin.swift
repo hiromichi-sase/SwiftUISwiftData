@@ -3,7 +3,7 @@ import struct Foundation.URL
 
 @main
 struct SwiftFormatBuildToolPlugin: BuildToolPlugin {
-    /// Entry point for creating build commands for targets in Swift packages.
+    /// Swift パッケージのターゲットではコマンドを実行しない。
     func createBuildCommands(context: PluginContext, target: Target) async throws -> [Command] {
         return []
     }
@@ -13,7 +13,7 @@ struct SwiftFormatBuildToolPlugin: BuildToolPlugin {
 import XcodeProjectPlugin
 
 extension SwiftFormatBuildToolPlugin: XcodeBuildToolPlugin {
-    // Entry point for creating build commands for targets in Xcode projects.
+    /// Xcode ビルド時にアプリと単体テストの Swift コードを検査する。
     func createBuildCommands(context: XcodePluginContext, target: XcodeTarget) throws -> [Command] {
         let directoryURL = context.xcodeProject.directoryURL;
         let configFile = directoryURL.appending(path: ".swift-format")
@@ -41,7 +41,7 @@ extension SwiftFormatBuildToolPlugin: XcodeBuildToolPlugin {
 #endif
 
 extension SwiftFormatBuildToolPlugin {
-    /// Shared function that returns a configured build command if the input files is one that should be processed.
+    /// 対象の入力ファイルに対するビルドコマンドを生成する。
     func createBuildCommand(for inputPath: URL, in outputDirectoryPath: URL, with generatorToolPath: URL) -> Command? {
         // Skip any file that doesn't have the extension we're looking for (replace this with the actual one).
         guard inputPath.pathExtension == "my-input-suffix" else { return .none }

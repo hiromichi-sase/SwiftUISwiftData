@@ -25,8 +25,9 @@ extension Color {
         return String(format: "#%02lX%02lX%02lX%02lX", components.red, components.green, components.blue, components.alpha)
     }
 
-    /// # Reference
-    /// [W3C](https://www.w3.org/TR/AERT/#color-contrast)
+    /// 背景色に応じて読みやすい白または黒を返す。
+    ///
+    /// 参考: [W3C](https://www.w3.org/TR/AERT/#color-contrast)
     var appropriateTextColor: Color {
         // 色の成分を取得できない場合は暫定的に白を使用する。
         guard let components = rgbComponents() else { return .white }

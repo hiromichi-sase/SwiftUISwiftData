@@ -32,7 +32,7 @@ final class ContentViewModel {
         state = initialState
     }
 
-    /// ショートカットから新規メモ画面を開く。
+    /// 選択と表示中の画面をリセットし、メモのセクションで新規画面を開く。
     func openNewMemoFlowFromShortcut() {
         resetNavigationState()
         homeViewModel.select(.memos)

@@ -8,6 +8,7 @@
 import Foundation
 import LocalAuthentication
 
+/// デバイス所有者の認証を管理する。
 final class AuthenticationManager {
     static let shared = AuthenticationManager()
 
@@ -15,6 +16,7 @@ final class AuthenticationManager {
     private let policy: LAPolicy = .deviceOwnerAuthentication
     private let reason = "This app uses Touch ID / Face ID to secure your data."
 
+    /// 認証を試行し、結果と失敗時のエラーを返す。
     func authenticate() async throws -> (success: Bool, error: any Error?) {
         try await withCheckedThrowingContinuation { continuation in
             var authError: NSError?

@@ -25,6 +25,7 @@ extension Int {
         }
     }
 
+    /// 数値と、1の場合は単数形、それ以外は複数形の名詞を返す。
     func nounText(for type: NounType) -> String {
         "\(self) \(self == 1 ? type.forms.single : type.forms.plural)"
     }

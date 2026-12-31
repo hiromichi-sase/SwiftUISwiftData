@@ -15,7 +15,7 @@ final class MemoRepository {
         var errorDescription: String? {
             switch self {
                 case .pendingChanges:
-                    "Cannot save memos while other unsaved changes exist."
+                    return "Cannot save memos while other unsaved changes exist."
             }
         }
     }
@@ -45,7 +45,7 @@ final class MemoRepository {
         try modelContext.fetch(descriptor)
     }
 
-    /// 新規メモとタグを保存する。
+    /// 新規メモを末尾に追加し、表示順を振り直して保存する。
     ///
     /// `tags` を指定した場合、コンテキストの未保存変更を確認した後に
     /// 関連付ける。
@@ -80,6 +80,7 @@ final class MemoRepository {
         }
     }
 
+    /// タグと保護状態を引き継いだメモを複製元の直後に追加する。
     func duplicate(_ sourceMemo: Memo) throws {
         try performChanges {
             let followingMemos = try memos()

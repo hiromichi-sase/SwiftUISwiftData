@@ -10,6 +10,7 @@ import SwiftData
 typealias Memo = MemoSchemaV3.Memo
 typealias Tag = MemoSchemaV3.Tag
 
+/// 保存済みデータを各バージョンのスキーマへ順に移行する。
 enum MemoMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
         [
@@ -26,6 +27,7 @@ enum MemoMigrationPlan: SchemaMigrationPlan {
         ]
     }
 
+    /// 追加された保護フラグを無効に初期化する。
     static let migrateV1toV2 = MigrationStage.custom(
         fromVersion: MemoSchemaV1.self,
         toVersion: MemoSchemaV2.self,
@@ -38,6 +40,7 @@ enum MemoMigrationPlan: SchemaMigrationPlan {
         try context.save()
     }
 
+    /// メモとタグの関連を空に初期化する。
     static let migrateV2toV3 = MigrationStage.custom(
         fromVersion: MemoSchemaV2.self,
         toVersion: MemoSchemaV3.self,

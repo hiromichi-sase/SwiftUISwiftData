@@ -139,6 +139,7 @@ final class MemosViewModel {
             }
     }
 
+    /// タイトルのいずれかのキーワード、またはいずれかのタグに一致するメモを表示する。
     func applyFilter() {
         let trimmed = filterQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         let keywords = trimmed.split(separator: " ").map(String.init)
@@ -244,6 +245,9 @@ final class MemosViewModel {
     }
 
     /// 親が保持する選択に一覧変更を反映する。
+    ///
+    /// 編集中でなければ新規メモを選択し、複製時は現在の選択を維持する。
+    /// 選択中のメモが削除された場合は選択を解除する。
     func handleMemosChanged(
         oldMemos: [Memo],
         newMemos: [Memo],
@@ -375,6 +379,9 @@ final class MemosViewModel {
         }
     }
 
+    /// 認証に成功した場合のみ保護する。
+    ///
+    /// 認証結果が偽の場合は何もしない。
     func onProtectMemos(_ memosToProtect: [Memo]) async -> ActionResult {
         do {
             guard try await authenticateHandler() else {
@@ -388,6 +395,9 @@ final class MemosViewModel {
         }
     }
 
+    /// 認証に成功した場合のみ保護を解除する。
+    ///
+    /// 認証結果が偽の場合は何もしない。
     func onUnprotectMemos(_ memosToUnprotect: [Memo]) async -> ActionResult {
         do {
             guard try await authenticateHandler() else {

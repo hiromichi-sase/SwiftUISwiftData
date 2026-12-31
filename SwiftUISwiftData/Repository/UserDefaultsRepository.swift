@@ -7,6 +7,7 @@
 
 import Foundation
 
+/// 表示設定を UserDefaults に保存し、初期値を登録する。
 final class UserDefaultsRepository {
     private struct Key<Value: Equatable> {
         let name: String
@@ -112,6 +113,9 @@ final class UserDefaultsRepository {
         Keys.titleLineSpacing.range
     }
 
+    /// 指定したスイート、またはアプリの永続ドメイン全体を削除する。
+    ///
+    /// ドメイン名を特定できない場合は何もしない。
     func reset(suiteName: String? = nil) {
         guard let name = suiteName ?? Bundle.main.bundleIdentifier else { return }
         userDefaults.removePersistentDomain(forName: name)
