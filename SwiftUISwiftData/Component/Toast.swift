@@ -11,6 +11,8 @@ import SwiftUI
 ///
 /// The toast automatically disappears after 2 seconds or when tapped.
 struct Toast: ViewModifier {
+    private static let autoDismissDelayNanoseconds: UInt64 = 2_000_000_000
+
     /// The message to be displayed in the toast.
     ///
     /// When this string is empty, the toast will not be shown.
@@ -73,7 +75,7 @@ struct Toast: ViewModifier {
         guard !newValue.isEmpty else { return }
 
         dismissTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            try? await Task.sleep(nanoseconds: Self.autoDismissDelayNanoseconds)
             if !Task.isCancelled {
                 message = ""
             }
