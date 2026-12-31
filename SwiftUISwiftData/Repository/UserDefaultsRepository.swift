@@ -8,81 +8,76 @@
 import Foundation
 
 final class UserDefaultsRepository {
-    private enum Key: String, CaseIterable {
-        case hasLink
-        case contentFontSize
-        case contentLineSpacing
-        case titleLineLimit
-        case titleFontSize
-        case titleLineSpacing
-        case showInfo
-        case defaultTagColor
+    private struct Key<Value: Equatable> {
+        let name: String
+        let defaultValue: Value
+    }
 
-        var defaultValue: Any? {
-            switch self {
-                case .hasLink: true
-                case .contentFontSize: Float(16.0)
-                case .contentLineSpacing: Float.zero
-                case .titleLineLimit: 3
-                case .titleFontSize: Float(16.0)
-                case .titleLineSpacing: Float.zero
-                case .showInfo: false
-                case .defaultTagColor: "#000000"
-            }
-        }
+    private struct RangedKey<Value: Comparable> {
+        let key: Key<Value>
+        let range: ClosedRange<Value>
 
-        var maxValue: Any? {
-            switch self {
-                case .hasLink: nil
-                case .contentFontSize: Float(100.0)
-                case .contentLineSpacing: Float(10.0)
-                case .titleLineLimit: 5
-                case .titleFontSize: Float(100.0)
-                case .titleLineSpacing: Float(10.0)
-                case .showInfo: nil
-                case .defaultTagColor: nil
-            }
+        init(_ name: String, defaultValue: Value, range: ClosedRange<Value>) {
+            key = Key(name: name, defaultValue: defaultValue)
+            self.range = range
         }
+    }
 
-        var minValue: Any? {
-            switch self {
-                case .hasLink: nil
-                case .contentFontSize: Float(5.0)
-                case .contentLineSpacing: Float.zero
-                case .titleLineLimit: 1
-                case .titleFontSize: Float(5.0)
-                case .titleLineSpacing: Float.zero
-                case .showInfo: nil
-                case .defaultTagColor: nil
-            }
-        }
+    private enum Keys {
+        static let hasLink = Key(name: "hasLink", defaultValue: true)
+        static let contentFontSize = RangedKey("contentFontSize", defaultValue: Float(16), range: 5 ... 100)
+        static let contentLineSpacing = RangedKey("contentLineSpacing", defaultValue: Float.zero, range: 0 ... 10)
+        static let titleLineLimit = RangedKey("titleLineLimit", defaultValue: 3, range: 1 ... 5)
+        static let titleFontSize = RangedKey("titleFontSize", defaultValue: Float(16), range: 5 ... 100)
+        static let titleLineSpacing = RangedKey("titleLineSpacing", defaultValue: Float.zero, range: 0 ... 10)
+        static let showInfo = Key(name: "showInfo", defaultValue: false)
+        static let defaultTagColor = Key(name: "defaultTagColor", defaultValue: "#000000")
     }
 
     private let userDefaults: UserDefaults
 
     init(userDefaults: UserDefaults = UserDefaults.standard) {
         self.userDefaults = userDefaults
-        for (key, value) in defaultValues {
-            userDefaults.register(defaults: [key.rawValue: value])
-        }
+        register(Keys.hasLink)
+        register(Keys.contentFontSize.key)
+        register(Keys.contentLineSpacing.key)
+        register(Keys.titleLineLimit.key)
+        register(Keys.titleFontSize.key)
+        register(Keys.titleLineSpacing.key)
+        register(Keys.showInfo)
+        register(Keys.defaultTagColor)
     }
 
-    private var defaultValues: [Key: Any] {
-        Key.allCases.reduce(into: [:]) { result, key in
-            result[key] = key.defaultValue
-        }
+    private func register<T>(_ key: Key<T>) {
+        userDefaults.register(defaults: [key.name: key.defaultValue])
     }
 
-    private func setIfNeeded<T: Equatable>(_ value: T, for key: Key, current: T) {
+    private func setIfNeeded<T: Equatable>(_ value: T, for key: Key<T>, current: T) {
         guard current != value else { return }
-        userDefaults.set(value, forKey: key.rawValue)
+        userDefaults.set(value, forKey: key.name)
     }
 
-    private func hasChangedFromDefault<T: Equatable>(_ value: T, for key: Key, name: String) -> Bool {
-        guard let defaultValue = key.defaultValue as? T else {
-            fatalError("\(name) has no defaultValue")
+    private func hasChangedFromDefault<T: Equatable>(_ value: T, for key: Key<T>) -> Bool {
+        key.defaultValue != value
+    }
+
+    private func get(_ key: Key<Bool>) -> Bool {
+        userDefaults.bool(forKey: key.name)
+    }
+
+    private func get(_ key: Key<Float>) -> Float {
+        userDefaults.float(forKey: key.name)
+    }
+
+    private func get(_ key: Key<Int>) -> Int {
+        userDefaults.integer(forKey: key.name)
+    }
+
+    private func get(_ key: Key<String>) -> String {
+        guard let value = userDefaults.string(forKey: key.name) else {
+            fatalError("\(key.name) has no defaultValue")
         }
-        return defaultValue != value
+        return value
     }
 
     var settingsChanged: Bool {
@@ -97,33 +92,24 @@ final class UserDefaultsRepository {
         return false
     }
 
-    private func range<T: Equatable>(for key: UserDefaultsRepository.Key) -> ClosedRange<T> {
-        guard let minValue = key.minValue as? T,
-            let maxValue = key.maxValue as? T
-        else {
-            fatalError("\(key) has no minValue or maxValue")
-        }
-        return minValue ... maxValue
-    }
-
     var contentFontSizeRange: ClosedRange<Float> {
-        range(for: .contentFontSize) as ClosedRange<Float>
+        Keys.contentFontSize.range
     }
 
     var contentLineSpacingRange: ClosedRange<Float> {
-        range(for: .contentLineSpacing) as ClosedRange<Float>
+        Keys.contentLineSpacing.range
     }
 
     var titleLineLimitRange: ClosedRange<Int> {
-        range(for: .titleLineLimit) as ClosedRange<Int>
+        Keys.titleLineLimit.range
     }
 
     var titleFontSizeRange: ClosedRange<Float> {
-        range(for: .titleFontSize) as ClosedRange<Float>
+        Keys.titleFontSize.range
     }
 
     var titleLineSpacingRange: ClosedRange<Float> {
-        range(for: .titleLineSpacing) as ClosedRange<Float>
+        Keys.titleLineSpacing.range
     }
 
     func reset(suiteName: String? = nil) {
@@ -132,101 +118,98 @@ final class UserDefaultsRepository {
     }
 
     func getHasLink() -> Bool {
-        userDefaults.bool(forKey: Key.hasLink.rawValue)
+        get(Keys.hasLink)
     }
 
     func setHasLink(_ value: Bool) {
-        setIfNeeded(value, for: .hasLink, current: getHasLink())
+        setIfNeeded(value, for: Keys.hasLink, current: getHasLink())
     }
 
     func getContentFontSize() -> Float {
-        userDefaults.float(forKey: Key.contentFontSize.rawValue)
+        get(Keys.contentFontSize.key)
     }
 
     func setContentFontSize(_ value: Float) {
-        setIfNeeded(value, for: .contentFontSize, current: getContentFontSize())
+        setIfNeeded(value, for: Keys.contentFontSize.key, current: getContentFontSize())
     }
 
     func getContentLineSpacing() -> Float {
-        userDefaults.float(forKey: Key.contentLineSpacing.rawValue)
+        get(Keys.contentLineSpacing.key)
     }
 
     func setContentLineSpacing(_ value: Float) {
-        setIfNeeded(value, for: .contentLineSpacing, current: getContentLineSpacing())
+        setIfNeeded(value, for: Keys.contentLineSpacing.key, current: getContentLineSpacing())
     }
 
     func getTitleLineLimit() -> Int {
-        userDefaults.integer(forKey: Key.titleLineLimit.rawValue)
+        get(Keys.titleLineLimit.key)
     }
 
     func setTitleLineLimit(_ value: Int) {
-        setIfNeeded(value, for: .titleLineLimit, current: getTitleLineLimit())
+        setIfNeeded(value, for: Keys.titleLineLimit.key, current: getTitleLineLimit())
     }
 
     func getTitleFontSize() -> Float {
-        userDefaults.float(forKey: Key.titleFontSize.rawValue)
+        get(Keys.titleFontSize.key)
     }
 
     func setTitleFontSize(_ value: Float) {
-        setIfNeeded(value, for: .titleFontSize, current: getTitleFontSize())
+        setIfNeeded(value, for: Keys.titleFontSize.key, current: getTitleFontSize())
     }
 
     func getTitleLineSpacing() -> Float {
-        userDefaults.float(forKey: Key.titleLineSpacing.rawValue)
+        get(Keys.titleLineSpacing.key)
     }
 
     func setTitleLineSpacing(_ value: Float) {
-        setIfNeeded(value, for: .titleLineSpacing, current: getTitleLineSpacing())
+        setIfNeeded(value, for: Keys.titleLineSpacing.key, current: getTitleLineSpacing())
     }
 
     func getShowInfo() -> Bool {
-        userDefaults.bool(forKey: Key.showInfo.rawValue)
+        get(Keys.showInfo)
     }
 
     func setShowInfo(_ value: Bool) {
-        setIfNeeded(value, for: .showInfo, current: getShowInfo())
+        setIfNeeded(value, for: Keys.showInfo, current: getShowInfo())
     }
 
     func getDefaultTagColor() -> String {
-        guard let value = userDefaults.string(forKey: Key.defaultTagColor.rawValue) else {
-            fatalError("defaultTagColor has no defaultValue")
-        }
-        return value
+        get(Keys.defaultTagColor)
     }
 
     func setDefaultTagColor(_ value: String) {
-        setIfNeeded(value, for: .defaultTagColor, current: getDefaultTagColor())
+        setIfNeeded(value, for: Keys.defaultTagColor, current: getDefaultTagColor())
     }
 
     func hasLinkChanged(_ hasLink: Bool) -> Bool {
-        hasChangedFromDefault(hasLink, for: .hasLink, name: "hasLink")
+        hasChangedFromDefault(hasLink, for: Keys.hasLink)
     }
 
     func contentFontSizeChanged(_ contentFontSize: Float) -> Bool {
-        hasChangedFromDefault(contentFontSize, for: .contentFontSize, name: "contentFontSize")
+        hasChangedFromDefault(contentFontSize, for: Keys.contentFontSize.key)
     }
 
     func contentLineSpacingChanged(_ contentLineSpacing: Float) -> Bool {
-        hasChangedFromDefault(contentLineSpacing, for: .contentLineSpacing, name: "contentLineSpacing")
+        hasChangedFromDefault(contentLineSpacing, for: Keys.contentLineSpacing.key)
     }
 
     func titleLineLimitChanged(_ titleLineLimit: Int) -> Bool {
-        hasChangedFromDefault(titleLineLimit, for: .titleLineLimit, name: "titleLineLimit")
+        hasChangedFromDefault(titleLineLimit, for: Keys.titleLineLimit.key)
     }
 
     func titleFontSizeChanged(_ titleFontSize: Float) -> Bool {
-        hasChangedFromDefault(titleFontSize, for: .titleFontSize, name: "titleFontSize")
+        hasChangedFromDefault(titleFontSize, for: Keys.titleFontSize.key)
     }
 
     func titleLineSpacingChanged(_ titleLineSpacing: Float) -> Bool {
-        hasChangedFromDefault(titleLineSpacing, for: .titleLineSpacing, name: "titleLineSpacing")
+        hasChangedFromDefault(titleLineSpacing, for: Keys.titleLineSpacing.key)
     }
 
     func showInfoChanged(_ showInfo: Bool) -> Bool {
-        hasChangedFromDefault(showInfo, for: .showInfo, name: "showInfo")
+        hasChangedFromDefault(showInfo, for: Keys.showInfo)
     }
 
     func showDefaultTagColorChanged(_ showDefaultTagColor: String) -> Bool {
-        hasChangedFromDefault(showDefaultTagColor, for: .defaultTagColor, name: "defaultTagColor")
+        hasChangedFromDefault(showDefaultTagColor, for: Keys.defaultTagColor)
     }
 }
